@@ -1,0 +1,17 @@
+# pendrive-tracker — .gitignore
+*.db
+*.db-shm
+*.db-wal
+*.log
+logs/
+.env
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/
+venv/
+.venv/

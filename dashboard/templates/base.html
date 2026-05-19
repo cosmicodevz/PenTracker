@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}PenDrive Tracker{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- ── SIDEBAR ─────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <span class="logo-icon">🔒</span>
+    <span class="logo-text">PenDrive Tracker</span>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/"          class="nav-link {% if active_page=='dashboard'  %}active{% endif %}"><span class="nav-icon">🏠</span><span>Dashboard</span></a>
+    <a href="/transfers" class="nav-link {% if active_page=='transfers'  %}active{% endif %}"><span class="nav-icon">📁</span><span>File Transfers</span></a>
+    <a href="/devices"   class="nav-link {% if active_page=='devices'    %}active{% endif %}"><span class="nav-icon">💾</span><span>Devices</span></a>
+    <a href="/alerts"    class="nav-link {% if active_page=='alerts'     %}active{% endif %}"><span class="nav-icon">🔔</span><span>Alerts</span></a>
+  </nav>
+  <div class="sidebar-footer">Phase 1–4 · v0.4.0</div>
+</aside>
+
+<!-- ── MAIN WRAPPER ─────────────────────────────────────────── -->
+<div class="main-wrapper">
+
+  <!-- Top Bar -->
+  <header class="top-bar">
+    <span class="top-bar-title">{% block page_heading %}PenDrive Tracker{% endblock %}</span>
+    <div class="top-bar-right">
+      <span class="clock" id="clock"></span>
+      <div class="status-indicator">
+        <span class="status-dot pulse"></span>
+        <span>Monitoring Active</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Page content -->
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+</div><!-- /main-wrapper -->
+
+<script>
+  // Live clock
+  function tick() {
+    const d = new Date();
+    document.getElementById('clock').textContent =
+      d.toLocaleDateString() + '  ' + d.toLocaleTimeString();
+  }
+  tick(); setInterval(tick, 1000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}File Transfers — PenDrive Tracker{% endblock %}
+{% block page_heading %}File Transfers{% endblock %}
+
+{% block content %}
+
+<!-- Filter Bar -->
+<form method="get" action="/transfers">
+<div class="filter-bar">
+  <div class="filter-group">
+    <label class="filter-label">Operation</label>
+    <select name="operation" class="filter-select">
+      <option value="">All</option>
+      {% for op in ['COPY','MOVE','DELETE','RENAME','CREATE','MODIFY'] %}
+      <option value="{{ op }}" {% if filters.operation==op %}selected{% endif %}>{{ op }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="filter-group">
+    <label class="filter-label">Direction</label>
+    <select name="direction" class="filter-select">
+      <option value="">All</option>
+      <option value="SYSTEM_TO_USB" {% if filters.direction=='SYSTEM_TO_USB' %}selected{% endif %}>System → USB</option>
+      <option value="USB_TO_SYSTEM" {% if filters.direction=='USB_TO_SYSTEM' %}selected{% endif %}>USB → System</option>
+      <option value="ON_USB"        {% if filters.direction=='ON_USB'        %}selected{% endif %}>On USB</option>
+    </select>
+  </div>
+  <div class="filter-group">
+    <label class="filter-label">From</label>
+    <input type="date" name="date_from" class="filter-input" value="{{ filters.date_from }}">
+  </div>
+  <div class="filter-group">
+    <label class="filter-label">To</label>
+    <input type="date" name="date_to"   class="filter-input" value="{{ filters.date_to }}">
+  </div>
+  <div class="filter-group">
+    <label class="filter-label">Search filename</label>
+    <input type="text" name="search"    class="filter-input" placeholder="e.g. report.pdf" value="{{ filters.search }}">
+  </div>
+  <button type="submit" class="btn btn-primary">🔍 Search</button>
+  <a href="/transfers" class="btn btn-outline">✕ Clear</a>
+  <a href="/api/events/export" class="btn btn-outline" style="margin-left:auto">⬇ Export CSV</a>
+</div>
+</form>
+
+<!-- Results -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Results <span class="text-muted">({{ total }} records)</span></span>
+    <span class="text-muted" style="font-size:12px">Page {{ page }} of {{ total_pages }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Time</th><th>Op</th><th>Direction</th><th>File Name</th><th>Size</th><th>From</th><th>To</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% if events %}
+          {% for ev in events %}
+          <tr class="{{ ev.operation | op_row_class }}">
+            <td class="monospace">{{ ev.event_time[:19] | replace('T',' ') }}</td>
+            <td>{{ ev.operation | op_badge }}</td>
+            <td>{{ ev.direction | dir_badge }}</td>
+            <td class="truncate" title="{{ ev.file_name }}">{{ ev.file_name or '—' }}</td>
+            <td class="monospace">{{ ev.file_size_bytes | fmt_bytes }}</td>
+            <td class="truncate monospace" title="{{ ev.src_path }}">{{ ev.src_path or '—' }}</td>
+            <td class="truncate monospace" title="{{ ev.dst_path }}">{{ ev.dst_path or '—' }}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" onclick="deleteEvent({{ ev.id }})" title="Delete record">🗑️</button>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="7">
+            <div class="empty-state">
+              <div class="empty-icon">🔍</div>
+              <div class="empty-title">No results</div>
+              <div class="empty-desc">Try adjusting your filters.</div>
+            </div>
+          </td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if total_pages > 1 %}
+  <div class="pagination">
+    {% if page > 1 %}
+      <a href="?{{ request.query_params | replace('page='~page, 'page='~(page-1)) }}" class="btn btn-outline btn-sm">← Previous</a>
+    {% endif %}
+    <span class="page-info">Page {{ page }} of {{ total_pages }}</span>
+    {% if page < total_pages %}
+      <a href="?{{ request.query_params | replace('page='~page, 'page='~(page+1)) if 'page=' in request.query_params|string else request.query_params|string + '&page=' + (page+1)|string }}" class="btn btn-outline btn-sm">Next →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<script>
+async function deleteEvent(eventId) {
+    if (!confirm('Are you sure you want to delete this file event record?')) return;
+    try {
+        const res = await fetch(`/api/events/${eventId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.ok) {
+            window.location.reload();
+        } else {
+            alert(data.message || 'Failed to delete event');
+        }
+    } catch (err) {
+        alert('Error: ' + err.message);
+    }
+}
+</script>
+
+{% endblock %}

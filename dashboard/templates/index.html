@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — PenDrive Tracker{% endblock %}
+{% block page_heading %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- Stat Cards -->
+<div class="stat-grid">
+  <div class="stat-card accent">
+    <span class="stat-icon">📋</span>
+    <span class="stat-value" id="sc-total">{{ stats.total_events }}</span>
+    <span class="stat-label">Total Events</span>
+  </div>
+  <div class="stat-card success">
+    <span class="stat-icon">📤</span>
+    <span class="stat-value" id="sc-copies">{{ stats.total_copies }}</span>
+    <span class="stat-label">Total Copies</span>
+  </div>
+  <div class="stat-card warning">
+    <span class="stat-icon">✂️</span>
+    <span class="stat-value" id="sc-moves">{{ stats.total_moves }}</span>
+    <span class="stat-label">Total Moves</span>
+  </div>
+  <div class="stat-card {% if device %}success{% else %}danger{% endif %}">
+    <span class="stat-icon">💾</span>
+    <span class="stat-value" style="font-size:18px">
+      {% if device %}{{ device.drive_letter }} · {{ device.volume_name or 'USB Drive' }}{% else %}None{% endif %}
+    </span>
+    <span class="stat-label">Active Device</span>
+  </div>
+</div>
+
+<!-- Activity Timeline -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">📡 Recent Activity</span>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="text-muted" style="font-size:12px" id="last-refresh">—</span>
+      <a href="/api/events/export" class="btn btn-outline btn-sm">⬇ Export CSV</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th><th>Operation</th><th>Direction</th>
+          <th>File Name</th><th>Size</th><th>Source Path</th>
+        </tr>
+      </thead>
+      <tbody id="events-tbody">
+        {% if events %}
+          {% for ev in events %}
+          <tr class="{{ ev.operation | op_row_class }}">
+            <td class="monospace">{{ ev.event_time[:19] | replace('T',' ') }}</td>
+            <td>{{ ev.operation | op_badge }}</td>
+            <td>{{ ev.direction | dir_badge }}</td>
+            <td class="truncate" title="{{ ev.file_name }}">{{ ev.file_name or '—' }}</td>
+            <td class="monospace">{{ ev.file_size_bytes | fmt_bytes }}</td>
+            <td class="truncate monospace" title="{{ ev.src_path }}">{{ ev.src_path or '—' }}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="6">
+            <div class="empty-state">
+              <div class="empty-icon">🔌</div>
+              <div class="empty-title">No pen drive connected</div>
+              <div class="empty-desc">Plug in a USB drive to start tracking file events.</div>
+            </div>
+          </td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+const opRowClass = {COPY:'op-copy',MOVE:'op-move',DELETE:'op-delete',RENAME:'op-rename',CREATE:'op-create',MODIFY:'op-modify'};
+const opBadge = op => { const c={COPY:'copy',MOVE:'move',DELETE:'delete',RENAME:'rename',CREATE:'create',MODIFY:'modify'}[op]||'modify'; return `<span class="badge badge-${c}">${op||'—'}</span>`; };
+const dirBadge = d => { const m={SYSTEM_TO_USB:['sys-usb','SYS → USB'],USB_TO_SYSTEM:['usb-sys','USB → SYS'],ON_USB:['on-usb','On USB']}[d]||['on-usb',d||'—']; return `<span class="badge badge-${m[0]}">${m[1]}</span>`; };
+const fmtBytes = n => { if(!n) return '—'; if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(1)+' KB'; if(n<1073741824) return (n/1048576).toFixed(1)+' MB'; return (n/1073741824).toFixed(2)+' GB'; };
+const trunc = (s,n=40) => s && s.length>n ? s.slice(0,n)+'…' : (s||'—');
+
+async function refreshEvents() {
+  try {
+    const [evRes, stRes] = await Promise.all([fetch('/api/events/recent'), fetch('/api/events/stats')]);
+    const events = await evRes.json();
+    const stats  = await stRes.json();
+
+    // Update stat cards
+    document.getElementById('sc-total').textContent  = stats.total_events;
+    document.getElementById('sc-copies').textContent = stats.total_copies;
+    document.getElementById('sc-moves').textContent  = stats.total_moves;
+
+    // Re-render table
+    const tbody = document.getElementById('events-tbody');
+    if (!events.length) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🔌</div><div class="empty-title">No pen drive connected</div><div class="empty-desc">Plug in a USB drive to start tracking.</div></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = events.slice(0,20).map(ev => `
+      <tr class="${opRowClass[ev.operation]||''}">
+        <td class="monospace">${(ev.event_time||'').slice(0,19).replace('T',' ')}</td>
+        <td>${opBadge(ev.operation)}</td>
+        <td>${dirBadge(ev.direction)}</td>
+        <td class="truncate" title="${ev.file_name||''}">${trunc(ev.file_name)}</td>
+        <td class="monospace">${fmtBytes(ev.file_size_bytes)}</td>
+        <td class="truncate monospace" title="${ev.src_path||''}">${trunc(ev.src_path)}</td>
+      </tr>`).join('');
+
+    document.getElementById('last-refresh').textContent = 'Refreshed ' + new Date().toLocaleTimeString();
+  } catch(e) { console.warn('Refresh failed', e); }
+}
+
+// Auto-refresh every 10 s
+refreshEvents();
+setInterval(refreshEvents, 10000);
+</script>
+{% endblock %}

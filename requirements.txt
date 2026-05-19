@@ -1,0 +1,12 @@
+wmi
+pywin32
+watchdog
+fastapi
+uvicorn[standard]
+jinja2
+sqlalchemy
+aiofiles
+pydantic
+pydantic-settings
+plyer
+python-multipart

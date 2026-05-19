@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Device Sessions — PenDrive Tracker{% endblock %}
+{% block page_heading %}Device Sessions{% endblock %}
+
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">🔌 Connection Sessions</span>
+    <span class="text-muted" style="font-size:12px">Device: {{ fingerprint }}</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Session ID</th>
+          <th>Drive Letter</th>
+          <th>Connected At</th>
+          <th>Disconnected At</th>
+          <th>Files Transferred</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if sessions %}
+          {% for s in sessions %}
+          <tr class="{% if s.session_id == active_session_id %}device-active{% endif %}">
+            <td class="monospace">{{ s.session_id.split('-')[0] }}…</td>
+            <td><strong>{{ s.drive_letter or '—' }}</strong></td>
+            <td class="monospace">{{ s.connected_at[:19] | replace('T',' ') if s.connected_at else '—' }}</td>
+            <td class="monospace">
+              {% if s.session_id == active_session_id %}
+                <span class="badge badge-active">● Connected</span>
+              {% elif s.disconnected_at %}
+                {{ s.disconnected_at[:19] | replace('T',' ') }}
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ s.file_count or 0 }}</td>
+            <td>
+              <a href="/transfers?session_id={{ s.session_id }}" class="btn btn-outline btn-sm">View Files</a>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="6">
+            <div class="empty-state">
+              <div class="empty-icon">🔌</div>
+              <div class="empty-title">No sessions found</div>
+              <div class="empty-desc">This device has no recorded sessions.</div>
+            </div>
+          </td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div style="margin-top: 15px;">
+  <a href="/devices" class="btn btn-outline">← Back to Devices</a>
+</div>
+
+{% endblock %}

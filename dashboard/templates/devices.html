@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Devices — PenDrive Tracker{% endblock %}
+{% block page_heading %}Device History{% endblock %}
+
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">💾 USB Devices</span>
+    <span class="text-muted" style="font-size:12px">{{ devices|length }} device(s) recorded</span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Drive</th><th>Volume Name</th><th>Serial #</th>
+          <th>Manufacturer</th><th>Capacity</th>
+          <th>Connected At</th>
+          <th>Total Sessions</th>
+          <th>Total Files</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if devices %}
+          {% for d in devices %}
+          <tr class="{% if d.device_fingerprint == active_fingerprint %}device-active{% endif %}">
+            <td><strong>{{ d.drive_letter or '—' }}</strong></td>
+            <td>{{ d.volume_name or '—' }}</td>
+            <td class="monospace">{{ d.serial_number or '—' }}</td>
+            <td>{{ d.manufacturer or '—' }}</td>
+            <td class="monospace">{{ d.capacity_bytes | fmt_bytes }}</td>
+            <td class="monospace">
+              {% if d.device_fingerprint == active_fingerprint %}
+                <span class="badge badge-active">● Connected</span>
+              {% else %}
+                {{ d.last_connected[:19] | replace('T',' ') if d.last_connected else '—' }}
+              {% endif %}
+            </td>
+            <td>{{ d.total_sessions }}</td>
+            <td>{{ d.total_files or 0 }}</td>
+            <td>
+              <a href="/devices/{{ d.device_fingerprint | urlencode }}/sessions" class="btn btn-outline btn-sm">View All Sessions</a>
+              <button class="btn btn-outline btn-sm" onclick="deleteDevice('{{ d.device_fingerprint | replace('\'', '\\\'') }}')" title="Delete Device & History" style="color: #ff6b6b; border-color: #ff6b6b;">🗑️</button>
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="9">
+            <div class="empty-state">
+              <div class="empty-icon">💾</div>
+              <div class="empty-title">No devices recorded yet</div>
+              <div class="empty-desc">Plug in a USB drive to see it appear here.</div>
+            </div>
+          </td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function deleteDevice(fingerprint) {
+    if (!confirm('Are you sure you want to completely delete this device and ALL its transfer history? This action cannot be undone.')) return;
+    try {
+        const res = await fetch(`/api/devices/${encodeURIComponent(fingerprint)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.ok) {
+            window.location.reload();
+        } else {
+            alert(data.message || 'Failed to delete device');
+        }
+    } catch (err) {
+        alert('Error: ' + err.message);
+    }
+}
+</script>
+
+{% endblock %}

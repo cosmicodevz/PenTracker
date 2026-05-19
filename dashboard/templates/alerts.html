@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Alerts — PenDrive Tracker{% endblock %}
+{% block page_heading %}Alerts{% endblock %}
+
+{% block content %}
+
+<!-- Rules Reference -->
+<div class="card" style="margin-bottom:20px">
+  <div class="card-header"><span class="card-title">⚙️ Active Alert Rules</span></div>
+  <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
+    <div class="alert-banner warning">
+      <span>📦</span>
+      <div>
+        <strong>LARGE_TRANSFER</strong> — Fires when a single file exceeds
+        <strong>{{ settings.MAX_TRANSFER_SIZE_MB }} MB</strong>
+      </div>
+    </div>
+    <div class="alert-banner warning">
+      <span>📦</span>
+      <div>
+        <strong>BULK_TRANSFER</strong> — Fires when more than <strong>20 files</strong>
+        are transferred within any <strong>60-second</strong> window.
+      </div>
+    </div>
+    <div class="alert-banner danger">
+      <span>⚠️</span>
+      <div>
+        <strong>SENSITIVE_FILE</strong> — Fires for extensions:
+        <span class="monospace">{{ settings.SENSITIVE_EXTENSIONS | join(', ') }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Alert History -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">🔔 Alert History
+      {% if unacked_count %}<span class="badge badge-delete" style="margin-left:8px">{{ unacked_count }} unread</span>{% endif %}
+    </span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Time</th><th>Rule</th><th>Message</th><th>Status</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% if alerts %}
+          {% for a in alerts %}
+          <tr id="alert-row-{{ a.id }}">
+            <td class="monospace">{{ a.triggered_at[:19] | replace('T',' ') if a.triggered_at else '—' }}</td>
+            <td><span class="badge badge-delete">{{ a.rule_name }}</span></td>
+            <td>{{ a.message }}</td>
+            <td>
+              {% if a.acknowledged %}
+                <span class="badge badge-on-usb">Acknowledged</span>
+              {% else %}
+                <span class="badge badge-delete">Unread</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if not a.acknowledged %}
+              <button class="btn btn-success btn-sm" onclick="ackAlert({{ a.id }})">✓ Ack</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="5">
+            <div class="empty-state">
+              <div class="empty-icon">✅</div>
+              <div class="empty-title">No alerts triggered</div>
+              <div class="empty-desc">All clear — no suspicious activity detected.</div>
+            </div>
+          </td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function ackAlert(id) {
+  const res = await fetch(`/alerts/${id}/acknowledge`, {method:'POST'});
+  if (res.ok) {
+    const row = document.getElementById(`alert-row-${id}`);
+    row.querySelector('td:nth-child(4)').innerHTML = '<span class="badge badge-on-usb">Acknowledged</span>';
+    row.querySelector('td:nth-child(5)').innerHTML = '';
+  }
+}
+</script>
+{% endblock %}
