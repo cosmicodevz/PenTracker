@@ -132,6 +132,51 @@ def _last_entry_hash(conn, session_id: str) -> Optional[str]:
 # DEVICES CRUD
 # ===========================================================================
 
+def get_or_create_device_session(device_info: dict, db_path: str | None = None) -> str:
+    """
+    Try to find an existing device by fingerprint.
+    Fingerprint priority:
+      1. serial_number if not None and not empty
+      2. volume_name + capacity_bytes as fallback
+    
+    Always INSERT a new row in devices table for each new connection 
+    session (we still want connection history), BUT also add a 
+    'device_fingerprint' column to link sessions of the same physical device.
+    
+    Returns: session_id (UUID string) for this connection session
+    """
+    import uuid as _uuid
+
+    session_id = str(_uuid.uuid4())
+    connected_at = _utcnow()
+    connected_at_dt = datetime.now(timezone.utc)
+
+    sn = device_info.get("serial_number")
+    vn = device_info.get("volume_name") or "Unknown"
+    cap = device_info.get("capacity_bytes")
+
+    if sn is not None and sn.strip() not in ("", "—", "--"):
+        fingerprint = f"SN:{sn.strip()}"
+    else:
+        fingerprint = f"VN:{vn}:CAP:{cap or 0}"
+
+    insert_device(
+        session_id=session_id,
+        connected_at=connected_at,
+        drive_letter=device_info.get("drive_letter"),
+        volume_name=vn,
+        serial_number=sn,
+        vid=device_info.get("vid"),
+        pid=device_info.get("pid"),
+        manufacturer=device_info.get("manufacturer"),
+        capacity_bytes=cap,
+        device_fingerprint=fingerprint,
+        db_path=db_path,
+    )
+
+    return session_id
+
+
 def insert_device(
     session_id: str,
     connected_at: str,
@@ -474,6 +519,28 @@ def get_active_device(db_path: str | None = None) -> Optional[Dict[str, Any]]:
             )
         ).mappings().fetchone()
     return dict(row) if row else None
+
+
+def get_active_sessions(db_path: str | None = None) -> List[Dict[str, Any]]:
+    """Retrieve all device sessions that are currently marked as active (disconnected_at IS NULL)."""
+    engine = get_engine(db_path)
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text("SELECT * FROM devices WHERE disconnected_at IS NULL")
+        ).mappings().fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_active_fingerprints(db_path: str | None = None) -> List[str]:
+    """Return the device_fingerprint strings for all currently active/connected devices."""
+    engine = get_engine(db_path)
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text("SELECT DISTINCT device_fingerprint FROM devices WHERE disconnected_at IS NULL")
+        ).fetchall()
+    return [r[0] for r in rows if r[0]]
+
+
 
 
 def _build_event_where(

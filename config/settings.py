@@ -24,9 +24,41 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # ---------------------------------------------------------------------------
-# Resolve project root (two levels above this file)
-# ---------------------------------------------------------------------------
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+import sys
+import io
+
+class DummyStream(io.StringIO):
+    def write(self, s):
+        pass
+    def flush(self):
+        pass
+    def isatty(self):
+        return False
+
+if sys.stdout is None:
+    sys.stdout = DummyStream()
+if sys.stderr is None:
+    sys.stderr = DummyStream()
+
+def get_base_path():
+    if getattr(sys, 'frozen', False):
+        # Running as PyInstaller .exe
+        return os.path.dirname(sys.executable)
+    else:
+        # Running as Python script
+        return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+BASE_PATH = get_base_path()
+_PROJECT_ROOT = Path(BASE_PATH)
+
+def get_resource_path():
+    if getattr(sys, 'frozen', False):
+        # Bundled resources are unpacked into sys._MEIPASS
+        return getattr(sys, '_MEIPASS', BASE_PATH)
+    else:
+        return BASE_PATH
+
+RESOURCE_PATH = get_resource_path()
 
 
 class Settings(BaseSettings):
@@ -103,6 +135,13 @@ class Settings(BaseSettings):
     """Enable uvicorn auto-reload (dev mode only)."""
 
     # ------------------------------------------------------------------
+    # Tracking Status
+    # ------------------------------------------------------------------
+    TRACKING_ENABLED: bool = True
+    """Whether USB device insertion and file tracking are enabled globally."""
+
+    # ------------------------------------------------------------------
+
     # Logging
     # ------------------------------------------------------------------
     LOG_LEVEL: str = "INFO"

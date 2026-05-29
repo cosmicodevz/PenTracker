@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>PenDrive Tracker - Dashboard</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Config -->
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-container-highest": "#35343e",
+                        "on-background": "#e4e1ee",
+                        "on-secondary-fixed": "#002118",
+                        "on-surface": "#e4e1ee",
+                        "on-primary-container": "#1b0091",
+                        "outline": "#918fa1",
+                        "inverse-surface": "#e4e1ee",
+                        "tertiary-fixed-dim": "#ffb785",
+                        "on-error": "#690005",
+                        "on-primary": "#2000a4",
+                        "secondary": "#41eec2",
+                        "surface": "#13121b",
+                        "on-primary-fixed-variant": "#3622ca",
+                        "secondary-container": "#00d1a7",
+                        "on-secondary": "#00382b",
+                        "inverse-on-surface": "#302f39",
+                        "on-secondary-container": "#005441",
+                        "on-tertiary": "#502500",
+                        "on-error-container": "#ffdad6",
+                        "surface-container-high": "#2a2933",
+                        "tertiary-container": "#db761f",
+                        "secondary-fixed-dim": "#28dfb5",
+                        "error-container": "#93000a",
+                        "tertiary": "#ffb785",
+                        "primary-container": "#8781ff",
+                        "surface-variant": "#35343e",
+                        "inverse-primary": "#4f44e2",
+                        "surface-container": "#1f1f28",
+                        "error": "#ffb4ab",
+                        "background": "#13121b",
+                        "on-primary-fixed": "#100069",
+                        "surface-container-low": "#1b1b24",
+                        "surface-container-lowest": "#0e0d16",
+                        "on-tertiary-container": "#461f00",
+                        "on-secondary-fixed-variant": "#00513f",
+                        "primary-fixed-dim": "#c4c0ff",
+                        "outline-variant": "#464555",
+                        "on-tertiary-fixed-variant": "#713700",
+                        "surface-tint": "#c4c0ff",
+                        "primary-fixed": "#e3dfff",
+                        "on-tertiary-fixed": "#301400",
+                        "surface-bright": "#393842",
+                        "secondary-fixed": "#55fcd0",
+                        "primary": "#c4c0ff",
+                        "surface-dim": "#13121b",
+                        "on-surface-variant": "#c7c4d8",
+                        "tertiary-fixed": "#ffdcc6"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    spacing: {
+                        "unit": "4px",
+                        "gutter": "16px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "24px",
+                        "max-width": "1440px"
+                    },
+                    fontFamily: {
+                        "data-mono": ["JetBrains Mono"],
+                        "body-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    fontSize: {
+                        "data-mono": ["13px", { lineHeight: "18px", letterSpacing: "-0.01em", fontWeight: "500" }],
+                        "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+                        "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }],
+                        "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }],
+                        "headline-md": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "600" }],
+                        "label-caps": ["11px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "700" }],
+                        "display-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }],
+                        "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .icon-fill {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        
+        /* Custom scrollbar for dark theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #13121b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #35343e;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #464555;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background antialiased selection:bg-primary-container selection:text-on-primary-container">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-screen w-[240px] border-r border-outline-variant bg-surface-container-low flex flex-col py-gutter z-50 transition-transform duration-300 -translate-x-full md:translate-x-0">
+<!-- Header -->
+<div class="px-margin-desktop mb-8 flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-2xl">usb</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">PenDrive Tracker</span>
+</div>
+<span class="font-data-mono text-data-mono text-on-surface-variant ml-8">v2.4.0-pro</span>
+</div>
+<!-- Navigation Links -->
+<div class="flex-1 overflow-y-auto px-2 flex flex-col gap-1">
+<!-- Active: Dashboard -->
+<a class="bg-secondary-container text-on-secondary-container rounded-lg mx-2 flex items-center gap-3 px-3 py-2 transition-colors Active: scale-95 duration-100 group" href="#">
+<span class="material-symbols-outlined icon-fill group-hover:scale-110 transition-transform">dashboard</span>
+<span class="font-body-md text-body-md font-medium">Dashboard</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded-lg mx-2 flex items-center gap-3 px-3 py-2 group" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform">swap_horiz</span>
+<span class="font-body-md text-body-md">File Transfers</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded-lg mx-2 flex items-center gap-3 px-3 py-2 group" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform">usb</span>
+<span class="font-body-md text-body-md">Devices</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded-lg mx-2 flex items-center gap-3 px-3 py-2 group justify-between" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform">notifications</span>
+<span class="font-body-md text-body-md">Alerts</span>
+</div>
+<span class="bg-error text-on-error font-label-caps text-label-caps rounded-full px-2 py-0.5 min-w-[20px] text-center">3</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded-lg mx-2 flex items-center gap-3 px-3 py-2 group mt-auto" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform">settings</span>
+<span class="font-body-md text-body-md">Settings</span>
+</a>
+</div>
+<!-- Footer / System Status -->
+<div class="mt-auto px-4 pt-4 border-t border-outline-variant/50">
+<div class="bg-surface-container rounded-lg p-3 flex items-center gap-3 border border-outline-variant/30">
+<div class="relative flex h-3 w-3">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-3 w-3 bg-secondary"></span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Monitoring Active</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">System Status</span>
+</div>
+</div>
+</div>
+</nav>
+<!-- TopAppBar -->
+<header class="fixed top-0 right-0 h-[56px] w-full md:w-[calc(100%-240px)] border-b border-outline-variant bg-surface flex items-center justify-between px-margin-desktop z-40 transition-all">
+<div class="flex items-center gap-4">
+<!-- Mobile Menu Toggle (Visible only on mobile) -->
+<button class="md:hidden text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm font-bold text-on-surface">Dashboard</h1>
+</div>
+<div class="flex items-center gap-4">
+<!-- Active Device Chip -->
+<div class="hidden sm:flex items-center gap-2 bg-surface-container-high border border-outline-variant rounded-full px-3 py-1">
+<span class="relative flex h-2 w-2">
+<span class="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
+</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">save</span>
+<span class="font-data-mono text-data-mono text-on-surface text-xs">HARMAN(R) — D:\</span>
+</div>
+<!-- Actions -->
+<div class="flex items-center gap-2 ml-4 border-l border-outline-variant/50 pl-4">
+<button aria-label="Search" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest rounded-full p-2 transition-all">
+<span class="material-symbols-outlined">search</span>
+</button>
+<button aria-label="Notifications" class="relative text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest rounded-full p-2 transition-all">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full border border-surface"></span>
+</button>
+<button class="ml-2 bg-transparent border border-outline text-primary hover:bg-primary/10 font-body-sm text-body-sm px-4 py-1.5 rounded transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">download</span>
+                    Export
+                </button>
+</div>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="mt-[56px] ml-0 md:ml-[240px] p-margin-mobile md:p-margin-desktop min-h-[calc(100vh-56px)] flex flex-col gap-gutter">
+<!-- Stat Cards Row -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
+<!-- Total Events -->
+<div class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 relative overflow-hidden group hover:border-outline transition-colors">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Total Events</span>
+<span class="material-symbols-outlined text-on-surface-variant/50 text-[20px]">analytics</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-display-lg text-on-surface">1,247</span>
+<span class="font-data-mono text-data-mono text-secondary flex items-center">
+<span class="material-symbols-outlined text-[14px]">trending_up</span> +12
+                    </span>
+</div>
+<!-- Decorative gradient glow -->
+<div class="absolute -bottom-10 -right-10 w-32 h-32 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/10 transition-all"></div>
+</div>
+<!-- Files Copied -->
+<div class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 relative overflow-hidden group hover:border-outline transition-colors">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Files Copied</span>
+<span class="material-symbols-outlined text-primary/50 text-[20px]">content_copy</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-display-lg text-on-surface">842</span>
+</div>
+<div class="absolute left-0 bottom-0 w-full h-1 bg-primary/20">
+<div class="h-full bg-primary w-[65%]"></div>
+</div>
+</div>
+<!-- Files Moved -->
+<div class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 relative overflow-hidden group hover:border-outline transition-colors">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Files Moved</span>
+<span class="material-symbols-outlined text-tertiary-container/50 text-[20px]">drive_file_move</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-display-lg text-on-surface">156</span>
+</div>
+<div class="absolute left-0 bottom-0 w-full h-1 bg-tertiary-container/20">
+<div class="h-full bg-tertiary-container w-[15%]"></div>
+</div>
+</div>
+<!-- Active Alerts -->
+<div class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 relative overflow-hidden group hover:border-error/50 transition-colors">
+<div class="flex justify-between items-start">
+<span class="font-label-caps text-label-caps text-error">Active Alerts</span>
+<span class="material-symbols-outlined text-error/80 text-[20px]">warning</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-display-lg text-display-lg text-error">3</span>
+<span class="font-body-sm text-body-sm text-error/70">Require attention</span>
+</div>
+<div class="absolute top-0 right-0 w-16 h-16 bg-error/10 rounded-bl-full blur-xl"></div>
+</div>
+</div>
+<!-- Two Column Layout -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter mt-2">
+<!-- Left: Recent Activity Table (60% visually, 8 cols) -->
+<div class="xl:col-span-8 bg-surface border border-outline-variant rounded-lg flex flex-col overflow-hidden">
+<div class="p-4 border-b border-outline-variant bg-surface-container-lowest/50 flex justify-between items-center">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-medium">Recent Activity</h2>
+<button class="text-primary hover:text-primary-fixed transition-colors font-body-sm text-body-sm flex items-center gap-1">
+                        View All <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse whitespace-nowrap">
+<thead>
+<tr class="border-b border-outline-variant/50 bg-surface-container-lowest/20">
+<th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-24">Time</th>
+<th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-28">Operation</th>
+<th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-32">Direction</th>
+<th class="p-3 font-label-caps text-label-caps text-on-surface-variant">File Name</th>
+<th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-24 text-right">Size</th>
+</tr>
+</thead>
+<tbody class="font-data-mono text-data-mono divide-y divide-outline-variant/30">
+<!-- Row 1: COPY (Blue/Primary) -->
+<tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] border-l-primary/70">
+<td class="p-3 text-on-surface-variant group-hover:text-on-surface">14:23:05</td>
+<td class="p-3">
+<span class="bg-primary/10 text-primary border border-primary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">COPY</span>
+</td>
+<td class="p-3">
+<div class="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2 py-1 rounded w-fit">
+                                        SYS <span class="material-symbols-outlined text-[12px]">arrow_forward</span> USB
+                                    </div>
+</td>
+<td class="p-3 text-on-surface truncate max-w-[200px]">Q4_Financial_Report.pdf</td>
+<td class="p-3 text-on-surface-variant text-right">4.2 MB</td>
+</tr>
+<!-- Row 2: MOVE (Amber/Tertiary-container) -->
+<tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] border-l-tertiary-container/70">
+<td class="p-3 text-on-surface-variant group-hover:text-on-surface">14:15:22</td>
+<td class="p-3">
+<span class="bg-tertiary-container/10 text-tertiary-container border border-tertiary-container/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">MOVE</span>
+</td>
+<td class="p-3">
+<div class="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2 py-1 rounded w-fit">
+                                        SYS <span class="material-symbols-outlined text-[12px]">arrow_forward</span> USB
+                                    </div>
+</td>
+<td class="p-3 text-on-surface truncate max-w-[200px]">employee_database_backup.bak</td>
+<td class="p-3 text-on-surface-variant text-right">1.4 GB</td>
+</tr>
+<!-- Row 3: DELETE (Red/Error) -->
+<tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] border-l-error/70">
+<td class="p-3 text-on-surface-variant group-hover:text-on-surface">13:58:10</td>
+<td class="p-3">
+<span class="bg-error/10 text-error border border-error/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">DELETE</span>
+</td>
+<td class="p-3">
+<div class="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2 py-1 rounded w-fit">
+                                        USB <span class="material-symbols-outlined text-[12px] opacity-0">arrow_forward</span> <span class="opacity-50">---</span>
+</div>
+</td>
+<td class="p-3 text-on-surface truncate max-w-[200px] line-through opacity-70">old_project_files.zip</td>
+<td class="p-3 text-on-surface-variant text-right">850 MB</td>
+</tr>
+<!-- Row 4: COPY (Green/Secondary) -->
+<tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] border-l-secondary/70">
+<td class="p-3 text-on-surface-variant group-hover:text-on-surface">13:42:01</td>
+<td class="p-3">
+<span class="bg-secondary/10 text-secondary border border-secondary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">CREATE</span>
+</td>
+<td class="p-3">
+<div class="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2 py-1 rounded w-fit">
+                                        USB <span class="material-symbols-outlined text-[12px]">arrow_back</span> SYS
+                                    </div>
+</td>
+<td class="p-3 text-on-surface truncate max-w-[200px]">New_Folder_Structure</td>
+<td class="p-3 text-on-surface-variant text-right">--</td>
+</tr>
+<!-- Row 5: RENAME (Purple/Primary-container) -->
+<tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] border-l-primary-container/70">
+<td class="p-3 text-on-surface-variant group-hover:text-on-surface">13:10:45</td>
+<td class="p-3">
+<span class="bg-primary-container/10 text-primary-container border border-primary-container/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">RENAME</span>
+</td>
+<td class="p-3">
+<div class="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2 py-1 rounded w-fit">
+                                        USB <span class="material-symbols-outlined text-[12px]">sync_alt</span> USB
+                                    </div>
+</td>
+<td class="p-3 text-on-surface truncate max-w-[200px]">v1_draft.docx → v2_final.docx</td>
+<td class="p-3 text-on-surface-variant text-right">24 KB</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Right: Widgets (40% visually, 4 cols) -->
+<div class="xl:col-span-4 flex flex-col gap-gutter">
+<!-- Connected Device Card -->
+<div class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 relative overflow-hidden">
+<h3 class="font-label-caps text-label-caps text-on-surface-variant">Active Monitored Device</h3>
+<div class="flex items-center gap-4 mt-2">
+<div class="bg-surface-container-high p-4 rounded-xl border border-outline-variant/50">
+<span class="material-symbols-outlined text-[40px] text-primary">usb</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-headline-md text-headline-md text-on-surface">HARMAN(R)</span>
+<div class="relative flex h-2 w-2 ml-1">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
+</div>
+</div>
+<span class="font-data-mono text-data-mono text-on-surface-variant">Volume: D:\</span>
+</div>
+</div>
+<div class="mt-4 flex flex-col gap-2">
+<div class="flex justify-between items-end">
+<span class="font-body-sm text-body-sm text-on-surface">Capacity</span>
+<span class="font-data-mono text-data-mono text-on-surface-variant"><span class="text-on-surface">29.23 GB</span> / 32.00 GB</span>
+</div>
+<div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
+<div class="h-full bg-gradient-to-r from-primary to-secondary w-[91%] rounded-full relative">
+<!-- Subtle highlight on bar -->
+<div class="absolute top-0 left-0 w-full h-[1px] bg-white/20"></div>
+</div>
+</div>
+<div class="flex justify-between mt-1">
+<span class="font-label-caps text-label-caps text-outline text-[9px]">0 GB</span>
+<span class="font-label-caps text-label-caps text-error text-[9px]">91% USED</span>
+</div>
+</div>
+</div>
+<!-- Quick Stats Card -->
+<div class="bg-surface border border-outline-variant rounded-lg p-0 flex flex-col">
+<div class="p-4 border-b border-outline-variant bg-surface-container-lowest/30">
+<h3 class="font-label-caps text-label-caps text-on-surface-variant">Session Metrics</h3>
+</div>
+<div class="flex flex-col divide-y divide-outline-variant/30">
+<div class="flex justify-between items-center p-4 hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">sync</span>
+<span class="font-body-md text-body-md text-on-surface">Today's Transfers</span>
+</div>
+<span class="font-data-mono text-data-mono text-on-surface font-bold">42</span>
+</div>
+<div class="flex justify-between items-center p-4 hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">timer</span>
+<span class="font-body-md text-body-md text-on-surface">Current Session</span>
+</div>
+<span class="font-data-mono text-data-mono text-on-surface font-bold">12</span>
+</div>
+<div class="flex justify-between items-center p-4 hover:bg-surface-container-low transition-colors">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">database</span>
+<span class="font-body-md text-body-md text-on-surface">Log Database Size</span>
+</div>
+<span class="font-data-mono text-data-mono text-on-surface-variant">124 MB</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

@@ -1,95 +1,292 @@
 {% extends "base.html" %}
-{% block title %}Alerts — PenDrive Tracker{% endblock %}
-{% block page_heading %}Alerts{% endblock %}
 
 {% block content %}
-
-<!-- Rules Reference -->
-<div class="card" style="margin-bottom:20px">
-  <div class="card-header"><span class="card-title">⚙️ Active Alert Rules</span></div>
-  <div class="card-body" style="display:flex;flex-direction:column;gap:10px">
-    <div class="alert-banner warning">
-      <span>📦</span>
-      <div>
-        <strong>LARGE_TRANSFER</strong> — Fires when a single file exceeds
-        <strong>{{ settings.MAX_TRANSFER_SIZE_MB }} MB</strong>
-      </div>
+<!-- Main Content Area -->
+<main class="mt-16 p-margin-mobile md:p-margin-desktop min-h-[calc(100vh-64px)] flex flex-col gap-gutter max-w-full overflow-hidden">
+  
+  <div class="flex items-end justify-between mb-2">
+    <div>
+      <h1 class="font-display-lg text-display-lg text-on-surface mb-1">SOC Alert History</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Review and acknowledge real-time security alerts.</p>
     </div>
-    <div class="alert-banner warning">
-      <span>📦</span>
-      <div>
-        <strong>BULK_TRANSFER</strong> — Fires when more than <strong>20 files</strong>
-        are transferred within any <strong>60-second</strong> window.
-      </div>
-    </div>
-    <div class="alert-banner danger">
-      <span>⚠️</span>
-      <div>
-        <strong>SENSITIVE_FILE</strong> — Fires for extensions:
-        <span class="monospace">{{ settings.SENSITIVE_EXTENSIONS | join(', ') }}</span>
-      </div>
+    <div class="flex items-center gap-2">
+      <!-- Quick Acknowledge All -->
+      <button onclick="acknowledgeAllAlerts()" class="bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors font-body-sm text-body-sm px-4 py-1.5 rounded focus:outline-none active:scale-95">
+        Acknowledge All Open
+      </button>
     </div>
   </div>
-</div>
 
-<!-- Alert History -->
-<div class="card">
-  <div class="card-header">
-    <span class="card-title">🔔 Alert History
-      {% if unacked_count %}<span class="badge badge-delete" style="margin-left:8px">{{ unacked_count }} unread</span>{% endif %}
-    </span>
-  </div>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr><th>Time</th><th>Rule</th><th>Message</th><th>Status</th><th></th></tr>
-      </thead>
-      <tbody>
-        {% if alerts %}
-          {% for a in alerts %}
-          <tr id="alert-row-{{ a.id }}">
-            <td class="monospace">{{ a.triggered_at[:19] | replace('T',' ') if a.triggered_at else '—' }}</td>
-            <td><span class="badge badge-delete">{{ a.rule_name }}</span></td>
-            <td>{{ a.message }}</td>
-            <td>
-              {% if a.acknowledged %}
-                <span class="badge badge-on-usb">Acknowledged</span>
-              {% else %}
-                <span class="badge badge-delete">Unread</span>
-              {% endif %}
-            </td>
-            <td>
-              {% if not a.acknowledged %}
-              <button class="btn btn-success btn-sm" onclick="ackAlert({{ a.id }})">✓ Ack</button>
-              {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        {% else %}
-          <tr><td colspan="5">
-            <div class="empty-state">
-              <div class="empty-icon">✅</div>
-              <div class="empty-title">No alerts triggered</div>
-              <div class="empty-desc">All clear — no suspicious activity detected.</div>
+  <!-- Two Column Layout -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter mt-2">
+    
+    <!-- Left: Alert History Table (8 cols) -->
+    <div class="xl:col-span-8 bg-surface border border-outline-variant rounded-lg flex flex-col overflow-hidden">
+      <!-- Bulk Action Bar -->
+      <div class="p-4 border-b border-outline-variant bg-surface-container-lowest/50 flex items-center justify-between">
+        <label class="flex items-center gap-3 cursor-pointer">
+          <input id="select-all-checkbox" onchange="toggleSelectAll(this)" class="rounded border-outline-variant bg-surface-container-highest text-primary focus:ring-primary/20" type="checkbox"/>
+          <span class="font-body-sm text-body-sm text-on-surface-variant">Select All</span>
+        </label>
+        <button id="bulk-ack-btn" onclick="acknowledgeSelectedAlerts()" disabled class="px-4 py-1.5 bg-transparent border border-outline text-on-surface hover:bg-surface-container-highest rounded font-body-sm text-body-sm transition-colors opacity-50 cursor-not-allowed focus:outline-none">
+          Acknowledge Selected
+        </button>
+      </div>
+      
+      <!-- Table Area -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse whitespace-nowrap">
+          <thead>
+            <tr class="border-b border-outline-variant/50 bg-surface-container-lowest/20">
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-10"></th>
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-24">Time</th>
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant">Rule Triggered</th>
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant">File Info / Message</th>
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-24">Status</th>
+            </tr>
+          </thead>
+          <tbody class="font-data-mono text-data-mono divide-y divide-outline-variant/30">
+            {% if alerts %}
+              {% for alt in alerts %}
+                <tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] {% if alt.acknowledged == 0 %}border-l-error/70{% else %}border-l-outline-variant/70 opacity-60{% endif %}">
+                  <td class="p-3">
+                    <input {% if alt.acknowledged == 1 %}disabled{% endif %} value="{{ alt.id }}" class="alert-checkbox rounded border-outline-variant bg-surface-container-highest text-primary focus:ring-primary/20" type="checkbox" onchange="updateBulkButtonState()"/>
+                  </td>
+                  <td class="p-3 text-on-surface-variant group-hover:text-on-surface" title="{{ alt.triggered_at }}">{{ alt.triggered_at[11:19] }}</td>
+                  <td class="p-3 font-body-sm text-body-sm {% if alt.acknowledged == 0 %}text-error font-medium{% else %}text-on-surface-variant{% endif %}">{{ alt.rule_name }}</td>
+                  <td class="p-3 text-on-surface-variant truncate max-w-[280px]" title="{{ alt.message }}">{{ alt.message }}</td>
+                  <td class="p-3">
+                    {% if alt.acknowledged == 0 %}
+                      <button onclick="acknowledgeSingleAlert({{ alt.id }})" class="bg-error/10 text-error hover:bg-error/20 border border-error/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider cursor-pointer focus:outline-none transition-colors">NEW</button>
+                    {% else %}
+                      <span class="bg-surface-variant border border-outline-variant text-on-surface-variant rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">ACKNOWLEDGED</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="5" class="p-8 text-center text-on-surface-variant font-body-md">
+                  <div class="flex flex-col items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-4xl text-secondary">verified_user</span>
+                    <span>System secure. No security incidents recorded.</span>
+                  </div>
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+    <!-- Right: Alert Rules (4 cols) -->
+    <div class="xl:col-span-4 flex flex-col gap-gutter">
+      <div class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4">
+        <div class="border-b border-outline-variant/50 pb-4 mb-2">
+          <h2 class="font-headline-md text-headline-md text-on-surface">SOC Configuration</h2>
+          <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Manage parameters that trigger immediate incident reports.</p>
+        </div>
+        
+        <form id="alerts-config-form" onsubmit="saveAlertsConfig(event)" class="flex flex-col gap-6">
+          <!-- Large File Transfer Rule -->
+          <div class="flex flex-col gap-2">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="font-headline-sm text-headline-sm text-on-surface mb-1">Large File Transfer</div>
+                <div class="font-body-sm text-body-sm text-on-surface-variant">Alert when a file transfer exceeds a capacity threshold.</div>
+              </div>
             </div>
-          </td></tr>
-        {% endif %}
-      </tbody>
-    </table>
+            
+            <div class="flex items-center gap-3 mt-2 bg-surface-container border border-outline-variant rounded px-3 py-1.5">
+              <span class="text-on-surface-variant font-body-sm">Limit:</span>
+              <input id="max-transfer-size" type="number" step="10" name="max_transfer_size" value="{{ settings.MAX_TRANSFER_SIZE_MB | int }}" class="bg-transparent border-none text-body-md text-on-surface focus:ring-0 p-0 w-20 font-data-mono text-data-mono"/>
+              <span class="text-on-surface-variant font-label-caps">MB</span>
+            </div>
+          </div>
+          
+          <div class="h-px bg-outline-variant/30 w-full"></div>
+          
+          <!-- Sensitive File Types Rule -->
+          <div class="flex flex-col gap-3">
+            <div>
+              <div class="font-headline-sm text-headline-sm text-on-surface mb-1">Sensitive File Extensions</div>
+              <div class="font-body-sm text-body-sm text-on-surface-variant">Flag copy events for these high-risk file types.</div>
+            </div>
+            
+            <div id="extensions-container" class="bg-surface-container-lowest border border-outline-variant/50 rounded p-2 flex flex-wrap gap-2">
+              {% for ext in settings.SENSITIVE_EXTENSIONS %}
+                <span class="ext-badge inline-flex items-center gap-1 px-2 py-1 bg-surface-container-high border border-outline-variant rounded text-on-surface font-data-mono text-data-mono text-[11px]" data-ext="{{ ext }}">
+                  <span>{{ ext }}</span>
+                  <button type="button" onclick="removeExtensionTag(this)" class="text-outline hover:text-error transition-colors focus:outline-none"><span class="material-symbols-outlined text-[14px]">close</span></button>
+                </span>
+              {% endfor %}
+              <input id="add-ext-input" onkeydown="handleExtKeydown(event)" class="bg-transparent border-none focus:ring-0 text-on-surface font-data-mono text-data-mono text-[11px] w-24 p-0 m-1 placeholder:text-outline-variant" placeholder="Add ext..." type="text"/>
+            </div>
+          </div>
+          
+          <!-- Hidden inputs to submit extension array -->
+          <div id="hidden-extensions-inputs"></div>
+          
+          <button type="submit" class="w-full mt-4 py-2 bg-primary hover:bg-primary-fixed text-on-primary rounded font-body-sm text-body-sm font-semibold transition-colors active:scale-95 flex items-center justify-center gap-2 focus:outline-none">
+            <span class="material-symbols-outlined text-[18px]">save</span>
+            <span>Save Rules Parameters</span>
+          </button>
+        </form>
+      </div>
+    </div>
+    
   </div>
-</div>
-
+</main>
 {% endblock %}
 
 {% block scripts %}
 <script>
-async function ackAlert(id) {
-  const res = await fetch(`/alerts/${id}/acknowledge`, {method:'POST'});
-  if (res.ok) {
-    const row = document.getElementById(`alert-row-${id}`);
-    row.querySelector('td:nth-child(4)').innerHTML = '<span class="badge badge-on-usb">Acknowledged</span>';
-    row.querySelector('td:nth-child(5)').innerHTML = '';
+  function toggleSelectAll(masterCheckbox) {
+    const checkboxes = document.querySelectorAll('.alert-checkbox');
+    checkboxes.forEach(cb => {
+      if (!cb.disabled) {
+        cb.checked = masterCheckbox.checked;
+      }
+    });
+    updateBulkButtonState();
   }
-}
+
+  function updateBulkButtonState() {
+    const checkedBoxes = document.querySelectorAll('.alert-checkbox:checked');
+    const bulkBtn = document.getElementById('bulk-ack-btn');
+    if (checkedBoxes.length > 0) {
+      bulkBtn.disabled = false;
+      bulkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      bulkBtn.classList.add('hover:bg-surface-container-highest');
+    } else {
+      bulkBtn.disabled = true;
+      bulkBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      bulkBtn.classList.remove('hover:bg-surface-container-highest');
+      document.getElementById('select-all-checkbox').checked = false;
+    }
+  }
+
+  async function acknowledgeSingleAlert(id) {
+    try {
+      const response = await fetch(`/api/alerts/${id}/acknowledge`, {
+        method: 'POST'
+      });
+      const result = await response.json();
+      if (result.ok) {
+        window.location.reload();
+      } else {
+        alert("Acknowledgement failed.");
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  async function acknowledgeSelectedAlerts() {
+    const checkedBoxes = document.querySelectorAll('.alert-checkbox:checked');
+    const ids = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+    
+    if (!ids.length) return;
+
+    try {
+      // Loop over and acknowledge all selected
+      await Promise.all(ids.map(id => 
+        fetch(`/api/alerts/${id}/acknowledge`, { method: 'POST' })
+      ));
+      window.location.reload();
+    } catch(e) {
+      console.error(e);
+      alert("Acknowledge selected alerts failed.");
+    }
+  }
+
+  async function acknowledgeAllAlerts() {
+    if (confirm("Are you sure you want to acknowledge ALL unacknowledged alerts?")) {
+      try {
+        const response = await fetch(`/api/alerts/acknowledge-all`, {
+          method: 'POST'
+        });
+        const result = await response.json();
+        if (result.ok) {
+          window.location.reload();
+        } else {
+          alert("Acknowledge all failed.");
+        }
+      } catch(e) {
+        console.error(e);
+      }
+    }
+  }
+
+  function removeExtensionTag(button) {
+    const badge = button.closest('.ext-badge');
+    if (badge) {
+      badge.remove();
+    }
+  }
+
+  function handleExtKeydown(event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const input = event.target;
+      let val = input.value.trim().toLowerCase();
+      if (!val) return;
+      if (!val.startsWith('.')) {
+        val = '.' + val;
+      }
+      
+      // Check for duplicate
+      const existing = Array.from(document.querySelectorAll('.ext-badge')).map(b => b.getAttribute('data-ext'));
+      if (existing.includes(val)) {
+        input.value = '';
+        return;
+      }
+      
+      // Create new tag badge
+      const container = document.getElementById('extensions-container');
+      const newBadge = document.createElement('span');
+      newBadge.className = 'ext-badge inline-flex items-center gap-1 px-2 py-1 bg-surface-container-high border border-outline-variant rounded text-on-surface font-data-mono text-data-mono text-[11px]';
+      newBadge.setAttribute('data-ext', val);
+      newBadge.innerHTML = `
+        <span>${val}</span>
+        <button type="button" onclick="removeExtensionTag(this)" class="text-outline hover:text-error transition-colors focus:outline-none"><span class="material-symbols-outlined text-[14px]">close</span></button>
+      `;
+      
+      container.insertBefore(newBadge, input);
+      input.value = '';
+    }
+  }
+
+  async function saveAlertsConfig(event) {
+    event.preventDefault();
+    
+    // Find all extension badge values
+    const extBadges = document.querySelectorAll('.ext-badge');
+    const extensions = Array.from(extBadges).map(b => b.getAttribute('data-ext'));
+    const maxMB = parseFloat(document.getElementById('max-transfer-size').value) || 500;
+
+    try {
+      const response = await fetch('/api/settings/alerts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          max_transfer_size_mb: maxMB,
+          sensitive_extensions: extensions
+        })
+      });
+      const result = await response.json();
+      if (result.ok) {
+        alert("Alert settings successfully saved!");
+        window.location.reload();
+      } else {
+        alert("Failed to save rules config.");
+      }
+    } catch(e) {
+      console.error(e);
+      alert("Error occurred while saving alert rules config.");
+    }
+  }
 </script>
 {% endblock %}

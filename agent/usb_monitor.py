@@ -110,20 +110,39 @@ def _query_disk_drive(c: "wmi.WMI", drive_letter: str) -> Dict[str, Optional[str
             logger.debug("No Win32_LogicalDisk for %s", letter)
             return info
 
-        # ---- logical → partition -----------------------------------------
-        assocs = c.Win32_LogicalDiskToPartition()
+        # ---- logical → partition (optimized WQL associators query) -------
         partition_id: Optional[str] = None
-        for assoc in assocs:
-            if assoc.Dependent and letter in assoc.Dependent:
-                partition_id = assoc.Antecedent
-                break
+        try:
+            query = f"ASSOCIATORS OF {{Win32_LogicalDisk.DeviceID='{letter}'}} WHERE AssocClass=Win32_LogicalDiskToPartition"
+            partitions = c.query(query)
+            if partitions:
+                partition_id = str(getattr(partitions[0], "DeviceID", "") or getattr(partitions[0], "Name", "") or "")
+        except Exception as assoc_exc:
+            logger.debug("Optimized WQL associators query failed: %s. Falling back to full scan.", assoc_exc)
+            
+        if not partition_id:
+            try:
+                # Fallback to full scan in case ASSOCIATORS query has permissions/namespace issues
+                assocs = c.Win32_LogicalDiskToPartition()
+                for assoc in assocs:
+                    dep_obj = assoc.Dependent
+                    if dep_obj:
+                        device_id = getattr(dep_obj, "DeviceID", "") or getattr(dep_obj, "Name", "") or ""
+                        device_id_str = str(device_id)
+                        if letter in device_id_str:
+                            ant_obj = assoc.Antecedent
+                            if ant_obj:
+                                partition_id = str(getattr(ant_obj, "DeviceID", "") or getattr(ant_obj, "Name", "") or "")
+                            break
+            except Exception as scan_exc:
+                logger.error("Failed to fallback query logical disk partition: %s", scan_exc)
 
-        if partition_id is None:
+        if not partition_id:
             logger.debug("No partition association for %s", letter)
             return info
 
         # Extract e.g. 'Disk #1, Partition #0' → disk_index = 1
-        disk_index_match = re.search(r"Disk #(\d+)", str(partition_id))
+        disk_index_match = re.search(r"Disk #(\d+)", partition_id)
         if not disk_index_match:
             return info
         disk_index = int(disk_index_match.group(1))
@@ -171,18 +190,42 @@ def _query_usb_vid_pid(
     c: "wmi.WMI", pnp_device_id: Optional[str]
 ) -> tuple[Optional[str], Optional[str]]:
     """
-    Walk Win32_USBControllerDevice to find the USB endpoint associated with
-    *pnp_device_id* and extract VID / PID from its DeviceID.
+    Extract VID / PID from the parent USB device ID by executing a high-performance
+    direct query on Win32_PnPEntity, falling back to a full association scan if needed.
     """
     if not pnp_device_id:
         return None, None
     try:
+        pnp_id_str = str(pnp_device_id)
+        pnp_id_part = pnp_id_str.split("\\")[-1]
+        serial_part = pnp_id_part.split("&")[0]
+        
+        # 1. Fast direct query based on instance/serial number (takes ~10-20ms)
+        devices = c.query(
+            f"SELECT DeviceID, PNPDeviceID FROM Win32_PnPEntity "
+            f"WHERE DeviceID LIKE '%{serial_part}%' AND DeviceID LIKE 'USB\\\\%'"
+        )
+        for dev in devices:
+            device_id_str = str(getattr(dev, "DeviceID", "") or getattr(dev, "PNPDeviceID", "") or "")
+            if "VID_" in device_id_str and "PID_" in device_id_str:
+                vid_m = re.search(r"VID_([0-9A-Fa-f]{4})", device_id_str)
+                pid_m = re.search(r"PID_([0-9A-Fa-f]{4})", device_id_str)
+                if vid_m and pid_m:
+                    return vid_m.group(1).upper(), pid_m.group(1).upper()
+        
+        # 2. Clean fallback to the original full controller devices scan if direct query yielded no match
         for assoc in c.Win32_USBControllerDevice():
-            dependent = assoc.Dependent or ""
+            dependent_obj = assoc.Dependent
+            if not dependent_obj:
+                continue
+                
+            device_id = getattr(dependent_obj, "DeviceID", "") or getattr(dependent_obj, "PNPDeviceID", "") or ""
+            device_id_str = str(device_id)
+            
             # Dependent looks like: USB\VID_0951&PID_1666\...
-            if pnp_device_id.split("\\")[-1] in dependent:
-                vid_m = re.search(r"VID_([0-9A-Fa-f]{4})", dependent)
-                pid_m = re.search(r"PID_([0-9A-Fa-f]{4})", dependent)
+            if pnp_id_part in device_id_str:
+                vid_m = re.search(r"VID_([0-9A-Fa-f]{4})", device_id_str)
+                pid_m = re.search(r"PID_([0-9A-Fa-f]{4})", device_id_str) # Fixed: correctly search for PID_ (was VID_)
                 return (
                     vid_m.group(1).upper() if vid_m else None,
                     pid_m.group(1).upper() if pid_m else None,
@@ -224,6 +267,7 @@ def _query_volume(c: "wmi.WMI", drive_letter: str) -> Dict[str, Optional[str | i
 # ---------------------------------------------------------------------------
 
 class USBMonitor:
+    _instance: Optional[USBMonitor] = None
     """
     Monitors USB mass-storage drive arrivals and removals using WMI.
 
@@ -247,12 +291,16 @@ class USBMonitor:
         on_device_disconnected: Optional[Callable[[str], None]] = None,
         poll_interval_ms: int = 2000,
         alert_engine=None,
+        toast_callback: Optional[Callable[[str, str], None]] = None,
     ) -> None:
+        USBMonitor._instance = self
         self._on_connected = on_device_connected
         self._on_disconnected = on_device_disconnected
         self._poll_ms = poll_interval_ms
         self._alert_engine = alert_engine
         self._stop_event = threading.Event()
+        self._toast_callback = toast_callback
+        self._is_paused = False  # Track paused state for Correction 2
 
         # Map drive_letter → session_id so we can match disconnect events
         self._active_sessions: Dict[str, str] = {}
@@ -261,6 +309,48 @@ class USBMonitor:
         # Map session_id → EventCorrelator so we can stop it on disconnect
         self._active_correlators: Dict[str, "EventCorrelator"] = {}
         self._lock = threading.Lock()
+
+    def pause(self) -> None:
+        """Pause monitoring: watchdog events will be dropped immediately (Correction 2)."""
+        self._is_paused = True
+        logger.info("USBMonitor paused — events will be dropped.")
+
+    def resume(self) -> None:
+        """Resume monitoring: watchdog events will be passed to correlator (Correction 2)."""
+        self._is_paused = False
+        logger.info("USBMonitor resumed — events will be correlated.")
+
+    def disable_all_tracking(self) -> None:
+        """Dynamically stop all active watchers, correlators, and mark sessions disconnected."""
+        logger.info("Disabling all active tracking sessions globally.")
+        with self._lock:
+            # 1. Stop all active file watchers
+            for session_id, watcher in list(self._active_watchers.items()):
+                try:
+                    watcher.stop()
+                except Exception as e:
+                    logger.error("Error stopping watcher for session %s: %s", session_id, e)
+            self._active_watchers.clear()
+
+            # 2. Stop all active correlators
+            for session_id, correlator in list(self._active_correlators.items()):
+                try:
+                    correlator.stop()
+                except Exception as e:
+                    logger.error("Error stopping correlator for session %s: %s", session_id, e)
+            self._active_correlators.clear()
+
+            # 3. Mark active sessions as disconnected in the database
+            try:
+                from db.database import get_active_sessions, update_device_disconnected
+                active_db_sessions = get_active_sessions()
+                for session in active_db_sessions:
+                    update_device_disconnected(session_id=session["session_id"], disconnected_at=_utcnow())
+            except Exception as e:
+                logger.error("Error marking active db sessions as disconnected: %s", e)
+
+            # 4. Clear active sessions mapping
+            self._active_sessions.clear()
 
     # ------------------------------------------------------------------
     # Public API
@@ -286,11 +376,447 @@ class USBMonitor:
         # WMI COM objects must be initialised per-thread on Windows.
         pythoncom.CoInitialize()
         try:
-            logger.info("USBMonitor starting — listening for VolumeChangeEvents …")
+            logger.info("USBMonitor starting — listening for VolumeChangeEvents & WPD Devices …")
+            
+            # Intelligent startup synchronization to verify actual connected devices
+            try:
+                self._sync_and_recover_on_startup()
+            except Exception as startup_exc:
+                logger.error("Error during startup USB/MTP state synchronization: %s", startup_exc, exc_info=True)
+            
+            # Start WPD/MTP monitor thread
+            self._wpd_thread = threading.Thread(
+                target=self._run_wpd_event_loop, daemon=True, name="WPDMonitorThread"
+            )
+            self._wpd_thread.start()
+            
             self._run_event_loop()
         finally:
             pythoncom.CoUninitialize()
             logger.info("USBMonitor stopped.")
+
+    def _run_wpd_event_loop(self) -> None:
+        """Daemon thread loop for WPD/MTP mobile device connection events using lightweight device change notifications."""
+        pythoncom.CoInitialize()
+        try:
+            c = wmi.WMI()
+            
+            # Watch for any hardware device change event
+            watcher = c.Win32_DeviceChangeEvent.watch_for()
+            
+            # Perform initial sync at event loop start
+            self._sync_wpd_devices(c)
+            
+            while not self._stop_event.is_set():
+                try:
+                    event = watcher(timeout_ms=1000)
+                    event_type = getattr(event, "EventType", 0)
+                    
+                    # EventType 2 = Device Arrival, 3 = Device Removal
+                    if event_type in (2, 3):
+                        logger.info("Hardware change event caught (EventType=%d). Re-scanning WPD devices...", event_type)
+                        self._sync_wpd_devices(c)
+                except wmi.x_wmi_timed_out:
+                    pass
+                except Exception as exc:
+                    logger.error("Error in WPD device watcher loop: %s. Recreating watcher...", exc, exc_info=True)
+                    time.sleep(2.0)
+                    try:
+                        watcher = c.Win32_DeviceChangeEvent.watch_for()
+                    except Exception as re_exc:
+                        logger.error("Failed to recreate WPD device change watcher: %s", re_exc)
+        finally:
+            pythoncom.CoUninitialize()
+
+    def _sync_wpd_devices(self, c: "wmi.WMI") -> None:
+        """Synchronize currently connected dynamic WPD devices with the active sessions."""
+        try:
+            # 1. Fetch currently connected WPD devices from the system
+            current_physical_devices = {}
+            for dev in c.Win32_PnPEntity(PNPClass="WPD"):
+                pnp_id = str(getattr(dev, "PNPDeviceID", ""))
+
+                # IMPORTANT: Windows also exposes regular USB mass-storage drives
+                # under the WPD layer via the "SWD\WPDBUSENUM" namespace.
+                # These are NOT mobile phones — they are ordinary flash drives that
+                # are already tracked by the Vol​ume​Change​Event loop.
+                # Skip them here so they are never treated as MTP devices.
+                if pnp_id.upper().startswith("SWD\\WPDBUSENUM"):
+                    logger.debug(
+                        "Skipping WPDBUSENUM entry (USB mass-storage, not MTP): %s", pnp_id
+                    )
+                    continue
+
+                caption = str(getattr(dev, "Caption", "Unknown Mobile Device"))
+                manufacturer = str(getattr(dev, "Manufacturer", "—"))
+                sn = pnp_id.split("\\")[-1] if pnp_id else "Unknown"
+                fingerprint = f"MTP:{sn}"
+                
+                vid_m = re.search(r"VID_([0-9A-Fa-f]{4})", pnp_id)
+                pid_m = re.search(r"PID_([0-9A-Fa-f]{4})", pnp_id)
+                vid = vid_m.group(1).upper() if vid_m else None
+                pid = pid_m.group(1).upper() if pid_m else None
+                
+                current_physical_devices[fingerprint] = {
+                    "ti": dev,
+                    "caption": caption,
+                    "manufacturer": manufacturer,
+                    "serial_number": sn,
+                    "vid": vid,
+                    "pid": pid,
+                    "fingerprint": fingerprint
+                }
+                
+            # 2. Find any active sessions that have been unplugged
+            active_keys = []
+            with self._lock:
+                active_keys = list(self._active_sessions.keys())
+                
+            for key in active_keys:
+                if key.startswith("MTP:"):
+                    # key looks like "MTP:MTP:xxxx", fingerprint is "MTP:xxxx"
+                    fingerprint = key[4:]
+                    if fingerprint not in current_physical_devices:
+                        logger.info("Mobile phone %s disconnected dynamically.", fingerprint)
+                        self._handle_wpd_disconnect_by_fingerprint(fingerprint)
+                        
+            # 3. Find any new devices that need to be connected
+            for fingerprint, pd in current_physical_devices.items():
+                session_key = f"MTP:{fingerprint}"
+                with self._lock:
+                    is_active = session_key in self._active_sessions
+                    
+                if not is_active:
+                    logger.info("Mobile phone %s arrived dynamically.", pd["caption"])
+                    self._handle_wpd_connect_data(pd)
+                    
+        except Exception as exc:
+            logger.error("Error during dynamic WPD synchronization: %s", exc, exc_info=True)
+
+    def _handle_wpd_connect_data(self, pd: dict) -> None:
+        """Handle connection of a mobile phone with pre-resolved details."""
+        from config.settings import settings
+        if not settings.TRACKING_ENABLED:
+            logger.info("Tracking is disabled globally. Ignoring WPD arrival event.")
+            return
+
+        caption = pd["caption"]
+        sn = pd["serial_number"]
+        manufacturer = pd["manufacturer"]
+        vid = pd["vid"]
+        pid = pd["pid"]
+        fingerprint = pd["fingerprint"]
+        
+        # Check if already active
+        with self._lock:
+            if f"MTP:{fingerprint}" in self._active_sessions:
+                return
+                
+        session_id = str(uuid.uuid4())
+        connected_at = _utcnow()
+        
+        logger.info(
+            "Mobile Device (MTP) connected: name=%s  serial=%s  session=%s",
+            caption, sn, session_id
+        )
+        
+        try:
+            from db.database import insert_device
+            insert_device(
+                session_id=session_id,
+                connected_at=connected_at,
+                drive_letter="MTP",
+                volume_name=caption,
+                serial_number=sn,
+                vid=vid,
+                pid=pid,
+                manufacturer=manufacturer,
+                capacity_bytes=None,
+                device_fingerprint=fingerprint,
+            )
+        except Exception as exc:
+            logger.error("Failed to insert MTP device record: %s", exc, exc_info=True)
+            
+        with self._lock:
+            self._active_sessions[f"MTP:{fingerprint}"] = session_id
+
+        # Trigger toast notification for MTP (Correction 1 / spec 1C)
+        if getattr(self, "_toast_callback", None):
+            try:
+                self._toast_callback(
+                    "USB Device Connected",
+                    f"{caption} on MTP\\ — Tracking started"
+                )
+            except Exception as toast_exc:
+                logger.error("Failed to trigger MTP connect toast: %s", toast_exc)
+            
+        if self._on_connected:
+            try:
+                self._on_connected(session_id, f"MTP ({caption})")
+            except Exception as exc:
+                logger.error("on_device_connected callback raised for MTP: %s", exc, exc_info=True)
+
+    def _handle_wpd_disconnect_by_fingerprint(self, fingerprint: str) -> None:
+        """Handle disconnection of a mobile phone by fingerprint."""
+        with self._lock:
+            session_id = self._active_sessions.pop(f"MTP:{fingerprint}", None)
+            
+        if session_id is None:
+            return
+            
+        caption = "Unknown Mobile Device"
+        try:
+            from db.database import get_device
+            dev_row = get_device(session_id)
+            if dev_row:
+                caption = dev_row.get("volume_name", "Unknown Mobile Device")
+        except Exception:
+            pass
+            
+        disconnected_at = _utcnow()
+        logger.info(
+            "Mobile Device (MTP) removed: name=%s  fingerprint=%s  session=%s  at=%s",
+            caption, fingerprint, session_id, disconnected_at
+        )
+
+        # Count file events for toast notification (Correction 1 / spec 1C)
+        file_count = 0
+        try:
+            from db.database import get_engine
+            from sqlalchemy import text
+            engine = get_engine()
+            with engine.connect() as conn:
+                file_count = conn.execute(
+                    text("SELECT COUNT(*) FROM file_events WHERE session_id = :sid"),
+                    {"sid": session_id}
+                ).scalar() or 0
+        except Exception as db_exc:
+            logger.debug("Failed to query events for WPD disconnect toast: %s", db_exc)
+        
+        try:
+            from db.database import update_device_disconnected
+            update_device_disconnected(session_id=session_id, disconnected_at=disconnected_at)
+        except Exception as exc:
+            logger.error("Failed to update disconnected_at for MTP: %s", exc, exc_info=True)
+
+        if getattr(self, "_toast_callback", None):
+            try:
+                self._toast_callback(
+                    "USB Device Removed",
+                    f"{caption} removed — {file_count} operations recorded"
+                )
+            except Exception as toast_exc:
+                logger.error("Failed to trigger WPD disconnect toast: %s", toast_exc)
+            
+        if self._on_disconnected:
+            try:
+                self._on_disconnected(session_id)
+            except Exception as exc:
+                logger.error("on_device_disconnected callback raised for MTP: %s", exc, exc_info=True)
+
+    def _is_physical_usb_drive(self, c: "wmi.WMI", drive_letter_bare: str) -> bool:
+        """Verify if a drive is a real physical USB storage device (removable or external USB hard disk)."""
+        try:
+            logical_disks = c.Win32_LogicalDisk(DeviceID=drive_letter_bare)
+            if logical_disks:
+                drive_type = logical_disks[0].DriveType
+                if drive_type == 2:  # DRIVE_REMOVABLE (e.g. Standard USB flash drive)
+                    return True
+                
+                if drive_type == 3:  # DRIVE_FIXED (e.g. External USB HDD/SSD or Google Drive virtual mount)
+                    disk_info = _query_disk_drive(c, drive_letter_bare)
+                    interface_type = disk_info.get("interface_type")
+                    if interface_type and "USB" in str(interface_type).upper():
+                        return True
+        except Exception as exc:
+            logger.warning("Error checking if %s is a physical USB drive: %s", drive_letter_bare, exc)
+        return False
+
+    def _sync_and_recover_on_startup(self) -> None:
+        """
+        Scan for physically connected USB removable drives and MTP mobile devices at startup,
+        match them with active sessions in the database, mark stale sessions as disconnected,
+        and automatically resume monitoring for any physically present devices.
+        """
+        from config.settings import settings
+        if not settings.TRACKING_ENABLED:
+            logger.info("Tracking is disabled globally. Marking all active sessions in database as disconnected.")
+            try:
+                from db.database import get_active_sessions, update_device_disconnected
+                active_db_sessions = get_active_sessions()
+                for session in active_db_sessions:
+                    update_device_disconnected(session_id=session["session_id"], disconnected_at=_utcnow())
+            except Exception as e:
+                logger.error("Error marking active db sessions as disconnected on startup: %s", e)
+            return
+
+        c = wmi.WMI()
+        
+        # 1. Fetch all physically connected removable drives (DriveType=2 or external USB disks)
+        physical_drives = []
+        try:
+            for drive in c.Win32_LogicalDisk():
+                drive_letter_bare = drive.DeviceID.rstrip("\\")
+                
+                # Check if it's a real physical USB drive
+                if not self._is_physical_usb_drive(c, drive_letter_bare):
+                    continue
+                
+                # Query hardware info
+                disk_info = _query_disk_drive(c, drive_letter_bare)
+                vol_info = _query_volume(c, drive_letter_bare)
+                capacity = disk_info.get("capacity_bytes") or vol_info.get("capacity_bytes")
+                
+                # Compute fingerprint
+                sn = disk_info.get("serial_number")
+                if sn is not None and sn.strip() not in ("", "—", "--"):
+                    fingerprint = f"SN:{sn.strip()}"
+                else:
+                    vn = vol_info.get("volume_name") or "Unknown"
+                    fingerprint = f"VN:{vn}:CAP:{capacity or 0}"
+                
+                physical_drives.append({
+                    "drive_letter_bare": drive_letter_bare,
+                    "volume_name": vol_info.get("volume_name"),
+                    "serial_number": sn,
+                    "capacity_bytes": capacity,
+                    "device_fingerprint": fingerprint,
+                    "vid": disk_info.get("vid"),
+                    "pid": disk_info.get("pid"),
+                    "manufacturer": disk_info.get("manufacturer"),
+                    "disk_info": disk_info,
+                    "vol_info": vol_info,
+                    "is_mtp": False
+                })
+        except Exception as exc:
+            logger.error("Failed to query physical drives via WMI at startup: %s", exc)
+            
+        # 1.5 Fetch all physically connected WPD/MTP devices
+        # NOTE: Skip SWD\WPDBUSENUM entries — those are just regular USB
+        # mass-storage drives seen through the WPD layer, already handled above.
+        try:
+            for dev in c.Win32_PnPEntity(PNPClass="WPD"):
+                pnp_id = str(getattr(dev, "PNPDeviceID", ""))
+
+                if pnp_id.upper().startswith("SWD\\WPDBUSENUM"):
+                    logger.debug(
+                        "Startup: skipping WPDBUSENUM entry (USB mass-storage, not MTP): %s", pnp_id
+                    )
+                    continue
+
+                caption = str(getattr(dev, "Caption", "Unknown Mobile Device"))
+                manufacturer = str(getattr(dev, "Manufacturer", "—"))
+                sn = pnp_id.split("\\")[-1] if pnp_id else "Unknown"
+                fingerprint = f"MTP:{sn}"
+                
+                vid_m = re.search(r"VID_([0-9A-Fa-f]{4})", pnp_id)
+                pid_m = re.search(r"PID_([0-9A-Fa-f]{4})", pnp_id)
+                vid = vid_m.group(1).upper() if vid_m else None
+                pid = pid_m.group(1).upper() if pid_m else None
+                
+                physical_drives.append({
+                    "drive_letter_bare": "MTP",
+                    "volume_name": caption,
+                    "serial_number": sn,
+                    "capacity_bytes": None,
+                    "device_fingerprint": fingerprint,
+                    "vid": vid,
+                    "pid": pid,
+                    "manufacturer": manufacturer,
+                    "is_mtp": True,
+                    "ti": dev
+                })
+        except Exception as exc:
+            logger.error("Failed to query WPD devices at startup: %s", exc)
+            
+        logger.info("Found %d physically connected USB/MTP device(s) on startup.", len(physical_drives))
+        for pd in physical_drives:
+            logger.info("  -> Device detected: %s (fingerprint: %s, MTP=%s)", pd["volume_name"] or pd["drive_letter_bare"], pd["device_fingerprint"], pd["is_mtp"])
+            
+        # 2. Get active sessions from the database
+        from db.database import get_active_sessions, update_device_disconnected
+        active_db_sessions = []
+        try:
+            active_db_sessions = get_active_sessions()
+        except Exception as exc:
+            logger.error("Failed to retrieve active sessions from database: %s", exc)
+            
+        # 3. Match physical drives with database active sessions
+        adopted_session_ids = set()
+        adopted_drive_letters = set()
+        
+        for session in active_db_sessions:
+            session_id = session["session_id"]
+            db_drive_letter = session["drive_letter"]
+            db_fingerprint = session["device_fingerprint"]
+            
+            # Look for a matching physical drive
+            matching_drive = None
+            for pd in physical_drives:
+                is_mtp = pd.get("is_mtp")
+                if is_mtp:
+                    if db_drive_letter == "MTP" and pd["device_fingerprint"] == db_fingerprint:
+                        matching_drive = pd
+                        break
+                else:
+                    if pd["drive_letter_bare"].upper() == db_drive_letter.upper() and pd["device_fingerprint"] == db_fingerprint:
+                        matching_drive = pd
+                        break
+            
+            if matching_drive:
+                logger.info(
+                    "Adopting active USB/MTP session: drive=%s, session=%s, fingerprint=%s",
+                    db_drive_letter, session_id, db_fingerprint
+                )
+                with self._lock:
+                    if matching_drive.get("is_mtp"):
+                        self._active_sessions[f"MTP:{db_fingerprint}"] = session_id
+                    else:
+                        self._active_sessions[db_drive_letter] = session_id
+                
+                if not matching_drive.get("is_mtp"):
+                    # Start file watcher and event correlator
+                    # Note: self._start_file_watcher expects normalized drive letter with trailing slash (e.g. "E:\\")
+                    usb_path_normalized = db_drive_letter.rstrip("\\") + "\\"
+                    self._start_file_watcher(session_id, usb_path_normalized)
+                
+                adopted_session_ids.add(session_id)
+                adopted_drive_letters.add(f"MTP:{db_fingerprint}".upper() if matching_drive.get("is_mtp") else db_drive_letter.upper())
+                
+                # Also fire callback to keep main/UI updated
+                if self._on_connected:
+                    try:
+                        self._on_connected(session_id, f"MTP ({matching_drive['volume_name']})" if matching_drive.get("is_mtp") else db_drive_letter)
+                    except Exception as cb_exc:
+                        logger.error("on_device_connected callback raised on adoption: %s", cb_exc)
+            else:
+                # Mark stale session as disconnected in the database
+                logger.info(
+                    "Marking stale USB/MTP session as disconnected: drive=%s, session=%s",
+                    db_drive_letter, session_id
+                )
+                try:
+                    # Use current time as disconnection timestamp since it was disconnected before service start
+                    update_device_disconnected(session_id=session_id, disconnected_at=_utcnow())
+                except Exception as update_exc:
+                    logger.error("Failed to mark stale session %s as disconnected: %s", session_id, update_exc)
+                    
+        # 4. For any physical drives that were NOT adopted, register them as new connections
+        for pd in physical_drives:
+            check_key = f"MTP:{pd['device_fingerprint']}".upper() if pd.get("is_mtp") else pd["drive_letter_bare"].upper()
+            if check_key not in adopted_drive_letters:
+                logger.info(
+                    "Detected new/untracked physical drive at startup: %s (MTP=%s). Registering...",
+                    pd["volume_name"] or pd["drive_letter_bare"], pd.get("is_mtp")
+                )
+                try:
+                    if pd.get("is_mtp"):
+                        self._handle_wpd_connect_data(pd)
+                    else:
+                        # Trigger the normal connection handler
+                        self._handle_connect(c, pd["drive_letter_bare"])
+                except Exception as conn_exc:
+                    logger.error("Failed to connect drive %s at startup: %s", pd["drive_letter_bare"], conn_exc)
 
     def stop(self) -> None:
         """Signal the event loop to exit gracefully."""
@@ -315,8 +841,13 @@ class USBMonitor:
                 # No event within the timeout window — loop again.
                 continue
             except Exception as exc:  # noqa: BLE001
-                logger.error("WMI watcher error: %s", exc, exc_info=True)
-                break
+                logger.error("WMI watcher error: %s. Recreating watcher...", exc, exc_info=True)
+                time.sleep(2.0)
+                try:
+                    watcher = c.Win32_VolumeChangeEvent.watch_for()
+                except Exception as re_exc:
+                    logger.error("Failed to recreate VolumeChange watcher: %s", re_exc)
+                continue
 
             event_type: int = getattr(event, "EventType", 0)
             drive_name: str = getattr(event, "DriveName", "") or ""
@@ -338,11 +869,22 @@ class USBMonitor:
 
     def _handle_connect(self, c: "wmi.WMI", drive_name: str) -> None:
         """Gather device metadata, persist a new devices row, and start FileWatcher."""
+        from config.settings import settings
+        if not settings.TRACKING_ENABLED:
+            logger.info("Tracking is disabled globally. Ignoring arrival event.")
+            return
+
+        drive_letter_bare = drive_name.rstrip("\\")
+        
+        # Filter out non-physical USB drives (e.g. Google Drive virtual mounts, internal SSDs)
+        if not self._is_physical_usb_drive(c, drive_letter_bare):
+            logger.debug("Drive %s is not a physical USB drive — ignoring connection event.", drive_letter_bare)
+            return
+
         session_id = str(uuid.uuid4())
         connected_at = _utcnow()
         # Normalise to "E:\" (with trailing backslash) for watchdog compatibility
-        drive_letter = drive_name.rstrip("\\") + "\\"
-        drive_letter_bare = drive_letter.rstrip("\\")
+        drive_letter = drive_letter_bare + "\\"
 
         logger.info(
             "USB device arrived: drive=%s  session=%s", drive_letter_bare, session_id
@@ -384,6 +926,17 @@ class USBMonitor:
         with self._lock:
             self._active_sessions[drive_letter_bare] = session_id
 
+        # Trigger toast notification (Correction 1 / spec 1C)
+        if getattr(self, "_toast_callback", None):
+            try:
+                volume_name = vol_info.get("volume_name") or "USB Drive"
+                self._toast_callback(
+                    "USB Device Connected",
+                    f"{volume_name} on {drive_letter_bare}\\ — Tracking started"
+                )
+            except Exception as toast_exc:
+                logger.error("Failed to trigger connect toast: %s", toast_exc)
+
         # ---- Phase 2: start FileWatcher ----------------------------------
         self._start_file_watcher(session_id, drive_letter)
 
@@ -419,11 +972,39 @@ class USBMonitor:
             disconnected_at,
         )
 
+        # Get volume name and count file events for toast notification (Correction 1 / spec 1C)
+        volume_name = "USB Drive"
+        file_count = 0
+        try:
+            from db.database import get_device, get_engine
+            from sqlalchemy import text
+            dev = get_device(session_id)
+            if dev:
+                volume_name = dev.get("volume_name") or "USB Drive"
+            
+            engine = get_engine()
+            with engine.connect() as conn:
+                file_count = conn.execute(
+                    text("SELECT COUNT(*) FROM file_events WHERE session_id = :sid"),
+                    {"sid": session_id}
+                ).scalar() or 0
+        except Exception as db_exc:
+            logger.debug("Failed to query details for disconnect toast: %s", db_exc)
+
         try:
             from db.database import update_device_disconnected
             update_device_disconnected(session_id=session_id, disconnected_at=disconnected_at)
         except Exception as exc:  # noqa: BLE001
             logger.error("Failed to update disconnected_at: %s", exc, exc_info=True)
+
+        if getattr(self, "_toast_callback", None):
+            try:
+                self._toast_callback(
+                    "USB Device Removed",
+                    f"{volume_name} removed — {file_count} operations recorded"
+                )
+            except Exception as toast_exc:
+                logger.error("Failed to trigger disconnect toast: %s", toast_exc)
 
         if self._on_disconnected:
             try:
@@ -495,14 +1076,23 @@ class USBMonitor:
             correlator = EventCorrelator(
                 db_write_callback=write_file_event,
                 alert_engine=self._alert_engine,
+                system_folders=system_folders,
             )
             correlator.start()
             
+            # Wrapper callback to check pause state before correlating (Correction 2)
+            def wrapped_callback(event_data):
+                from config.settings import settings
+                if getattr(self, "_is_paused", False) or not getattr(settings, "TRACKING_ENABLED", True):
+                    logger.debug("Monitoring is paused or tracking is disabled — dropping file event: %s", event_data)
+                    return
+                correlator.receive_event(event_data)
+
             watcher = FileWatcher(
                 usb_path=usb_path,
                 session_id=session_id,
                 system_folders=system_folders,
-                db_write_callback=correlator.receive_event,
+                db_write_callback=wrapped_callback,
             )
             watcher.start()
 

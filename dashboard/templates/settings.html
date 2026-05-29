@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Main Content Area -->
+<main class="mt-16 p-margin-mobile md:p-margin-desktop min-h-[calc(100vh-64px)] w-full max-w-full flex justify-center overflow-hidden">
+  <div class="w-full max-w-[720px] flex flex-col gap-6 pb-20">
+    
+    <!-- Page Header -->
+    <div class="mb-4">
+      <h2 class="font-headline-md text-headline-md text-on-surface mb-1">System Configuration</h2>
+      <p class="font-body-md text-body-md text-on-surface-variant">Manage global administrative data security policies, appearance, and platform resets.</p>
+    </div>
+    
+    <!-- Appearance Settings Card -->
+    <section class="bg-surface border border-outline-variant rounded-lg overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-outline-variant bg-surface-container-low flex items-center gap-3">
+        <span class="material-symbols-outlined text-primary">palette</span>
+        <h3 class="font-headline-sm text-headline-sm text-on-surface font-medium">Appearance</h3>
+      </div>
+      <div class="p-6 flex flex-col gap-4">
+        <span class="font-body-md text-body-md text-on-surface-variant mb-2">Select your preferred system interface theme mode.</span>
+        <div class="grid grid-cols-2 gap-4">
+          <!-- Light Theme Option -->
+          <div id="theme-light-card" onclick="setThemeSettings('light')" class="border border-outline-variant hover:border-primary/50 bg-white dark:bg-zinc-800 rounded-xl p-4 flex flex-col gap-3 cursor-pointer transition-all select-none group relative">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-zinc-600 dark:text-zinc-400">light_mode</span>
+                <span class="font-body-md text-body-md font-semibold text-zinc-800">Light Mode</span>
+              </div>
+              <span id="theme-light-check" class="material-symbols-outlined text-primary hidden">check_circle</span>
+            </div>
+            <div class="h-16 w-full bg-zinc-100 rounded-lg border border-zinc-200/50 flex flex-col gap-2 p-2 overflow-hidden">
+              <div class="h-3 w-1/3 bg-zinc-300 rounded"></div>
+              <div class="h-2 w-full bg-zinc-200 rounded"></div>
+              <div class="h-2 w-2/3 bg-zinc-200 rounded"></div>
+            </div>
+          </div>
+          
+          <!-- Dark Theme Option -->
+          <div id="theme-dark-card" onclick="setThemeSettings('dark')" class="border border-outline-variant hover:border-primary/50 bg-zinc-950 dark:bg-zinc-900 rounded-xl p-4 flex flex-col gap-3 cursor-pointer transition-all select-none group relative">
+            <div class="flex justify-between items-center">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">dark_mode</span>
+                <span class="font-body-md text-body-md font-semibold text-zinc-100">Dark Mode</span>
+              </div>
+              <span id="theme-dark-check" class="material-symbols-outlined text-primary hidden">check_circle</span>
+            </div>
+            <div class="h-16 w-full bg-zinc-900 rounded-lg border border-zinc-800 flex flex-col gap-2 p-2 overflow-hidden">
+              <div class="h-3 w-1/3 bg-zinc-700 rounded"></div>
+              <div class="h-2 w-full bg-zinc-800 rounded"></div>
+              <div class="h-2 w-2/3 bg-zinc-800 rounded"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- USB Tracking Control Card -->
+    <section class="bg-surface border border-outline-variant rounded-lg overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-outline-variant bg-surface-container-low flex items-center gap-3">
+        <span class="material-symbols-outlined text-primary">security</span>
+        <h3 class="font-headline-sm text-headline-sm text-on-surface font-medium">Activity Monitoring</h3>
+      </div>
+      <div class="p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <div class="flex flex-col">
+            <span class="font-headline-sm text-headline-sm text-on-surface">USB Event & File Tracking</span>
+            <span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Enable or temporarily suspend global background monitoring for USB insertions and file copies.</span>
+          </div>
+          <!-- Sliding Toggle Switch -->
+          <label class="relative inline-flex items-center cursor-pointer select-none">
+            <input id="tracking-toggle" type="checkbox" {% if settings.TRACKING_ENABLED %}checked{% endif %} onchange="toggleTracking(this)" class="sr-only peer">
+            <div class="w-11 h-6 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-surface-variant peer-checked:after:bg-primary after:border-outline after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container/30 border border-outline-variant"></div>
+          </label>
+        </div>
+        <div id="tracking-status-box" class="flex items-center gap-2 p-3 rounded-lg border text-sm font-medium mt-2 transition-colors">
+          <span class="relative flex h-2.5 w-2.5" id="tracking-dot-container">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" id="tracking-ping"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5" id="tracking-dot"></span>
+          </span>
+          <span id="tracking-status-text">Checking status...</span>
+        </div>
+      </div>
+    </section>
+    
+    <!-- Data Management & Danger Zone -->
+    <section class="bg-surface border border-error/30 rounded-lg overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-error/30 bg-error/5 flex items-center gap-3">
+        <span class="material-symbols-outlined text-error">warning</span>
+        <h3 class="font-headline-sm text-headline-sm text-error font-medium">Danger Zone</h3>
+      </div>
+      <div class="p-6 flex flex-col gap-6 divide-y divide-outline-variant/30">
+        
+        <!-- Action 1: Clear old events -->
+        <div class="flex items-center justify-between pb-4">
+          <div class="flex flex-col">
+            <span class="font-headline-sm text-headline-sm text-on-surface">Purge Archived Event Logs</span>
+            <span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Safely wipe database event records older than 30 days.</span>
+          </div>
+          <button onclick="purgeOldData()" class="px-4 py-2 border border-outline hover:bg-surface-container-high rounded text-on-surface font-body-sm text-body-sm font-semibold transition-colors active:scale-95 focus:outline-none">
+            Purge >30 Days
+          </button>
+        </div>
+        
+        <!-- Action 2: Clear ALL logs -->
+        <div class="flex items-center justify-between pt-4">
+          <div class="flex flex-col">
+            <span class="font-headline-sm text-headline-sm text-error font-semibold">Wipe Database History</span>
+            <span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Irreversibly delete ALL connected devices, session catalog history, and file event records.</span>
+          </div>
+          <button onclick="wipeAllDatabaseData()" class="px-4 py-2 bg-error hover:bg-red-700 text-on-primary rounded font-body-sm text-body-sm font-semibold transition-colors active:scale-95 focus:outline-none">
+            Wipe DB Records
+          </button>
+        </div>
+        
+      </div>
+    </section>
+    
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Initialize appearance UI checkmarks and highlight cards
+  function initAppearanceUI() {
+    const currentTheme = localStorage.getItem("pentracker-theme") || "dark";
+    updateThemeCardSelection(currentTheme);
+  }
+
+  function updateThemeCardSelection(theme) {
+    const lightCard = document.getElementById("theme-light-card");
+    const darkCard = document.getElementById("theme-dark-card");
+    const lightCheck = document.getElementById("theme-light-check");
+    const darkCheck = document.getElementById("theme-dark-check");
+
+    if (theme === "light") {
+      lightCard.classList.add("border-primary", "ring-2", "ring-primary/20");
+      darkCard.classList.remove("border-primary", "ring-2", "ring-primary/20");
+      lightCheck.classList.remove("hidden");
+      darkCheck.classList.add("hidden");
+    } else {
+      darkCard.classList.add("border-primary", "ring-2", "ring-primary/20");
+      lightCard.classList.remove("border-primary", "ring-2", "ring-primary/20");
+      darkCheck.classList.remove("hidden");
+      lightCheck.classList.add("hidden");
+    }
+  }
+
+  function setThemeSettings(theme) {
+    if (window.applyTheme) {
+      window.applyTheme(theme);
+      localStorage.setItem("pentracker-theme", theme);
+      updateThemeCardSelection(theme);
+    } else {
+      console.error("applyTheme is not available");
+    }
+  }
+
+  // Tracking control logic
+  function updateTrackingStatusUI(enabled) {
+    const box = document.getElementById("tracking-status-box");
+    const text = document.getElementById("tracking-status-text");
+    const dot = document.getElementById("tracking-dot");
+    const ping = document.getElementById("tracking-ping");
+
+    if (enabled) {
+      box.className = "flex items-center gap-2 p-3 rounded-lg border border-secondary/30 bg-secondary/5 text-secondary text-sm font-medium mt-2 transition-colors";
+      text.innerText = "Monitoring Active: System is actively logging USB storage events and file changes.";
+      dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-secondary";
+      ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75";
+      ping.style.display = "inline-flex";
+    } else {
+      box.className = "flex items-center gap-2 p-3 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant text-sm font-medium mt-2 transition-colors";
+      text.innerText = "Monitoring Suspended: USB plug-ins and file transfers are ignored.";
+      dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-outline";
+      ping.style.display = "none";
+    }
+  }
+
+  async function toggleTracking(checkbox) {
+    const enabled = checkbox.checked;
+    updateTrackingStatusUI(enabled);
+    try {
+      const response = await fetch('/api/settings/tracking', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ tracking_enabled: enabled })
+      });
+      const result = await response.json();
+      if (!result.ok) {
+        alert("Failed to save tracking settings.");
+        checkbox.checked = !enabled;
+        updateTrackingStatusUI(!enabled);
+      }
+    } catch (e) {
+      console.error(e);
+      alert("Error saving tracking settings.");
+      checkbox.checked = !enabled;
+      updateTrackingStatusUI(!enabled);
+    }
+  }
+
+  async function purgeOldData() {
+    if (confirm("Are you sure you want to delete database file events older than 30 days? This action cannot be undone!")) {
+      try {
+        const response = await fetch('/api/data/clear-old', {
+          method: 'POST'
+        });
+        const result = await response.json();
+        if (result.ok) {
+          alert(result.message);
+        } else {
+          alert("Purge failed.");
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }
+
+  async function wipeAllDatabaseData() {
+    if (confirm("WARNING!!! Are you absolutely certain you want to wipe ALL connected devices, session history, and file event records? Your database will be completely reset to a factory baseline. This is 100% irreversible!")) {
+      try {
+        const response = await fetch('/api/data/clear-all', {
+          method: 'POST'
+        });
+        const result = await response.json();
+        if (result.ok) {
+          alert(result.message);
+          window.location.href = '/';
+        } else {
+          alert("Wipe database records failed.");
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }
+
+  // Run on page load
+  document.addEventListener("DOMContentLoaded", () => {
+    initAppearanceUI();
+    const isEnabled = document.getElementById("tracking-toggle").checked;
+    updateTrackingStatusUI(isEnabled);
+  });
+</script>
+{% endblock %}

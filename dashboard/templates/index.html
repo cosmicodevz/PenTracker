@@ -1,121 +1,370 @@
 {% extends "base.html" %}
-{% block title %}Dashboard — PenDrive Tracker{% endblock %}
-{% block page_heading %}Dashboard{% endblock %}
 
 {% block content %}
-
-<!-- Stat Cards -->
-<div class="stat-grid">
-  <div class="stat-card accent">
-    <span class="stat-icon">📋</span>
-    <span class="stat-value" id="sc-total">{{ stats.total_events }}</span>
-    <span class="stat-label">Total Events</span>
-  </div>
-  <div class="stat-card success">
-    <span class="stat-icon">📤</span>
-    <span class="stat-value" id="sc-copies">{{ stats.total_copies }}</span>
-    <span class="stat-label">Total Copies</span>
-  </div>
-  <div class="stat-card warning">
-    <span class="stat-icon">✂️</span>
-    <span class="stat-value" id="sc-moves">{{ stats.total_moves }}</span>
-    <span class="stat-label">Total Moves</span>
-  </div>
-  <div class="stat-card {% if device %}success{% else %}danger{% endif %}">
-    <span class="stat-icon">💾</span>
-    <span class="stat-value" style="font-size:18px">
-      {% if device %}{{ device.drive_letter }} · {{ device.volume_name or 'USB Drive' }}{% else %}None{% endif %}
-    </span>
-    <span class="stat-label">Active Device</span>
-  </div>
-</div>
-
-<!-- Activity Timeline -->
-<div class="card">
-  <div class="card-header">
-    <span class="card-title">📡 Recent Activity</span>
-    <div style="display:flex;gap:8px;align-items:center">
-      <span class="text-muted" style="font-size:12px" id="last-refresh">—</span>
-      <a href="/api/events/export" class="btn btn-outline btn-sm">⬇ Export CSV</a>
+<!-- Main Content Area -->
+<main class="mt-16 p-margin-mobile md:p-margin-desktop min-h-[calc(100vh-64px)] flex flex-col gap-gutter max-w-full overflow-hidden">
+  
+  <!-- Stat Cards Row -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
+    
+    <!-- Total Events -->
+    <div class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 relative overflow-hidden group hover:border-outline transition-colors">
+      <div class="flex justify-between items-start">
+        <span class="font-label-caps text-label-caps text-on-surface-variant">Total Events</span>
+        <span class="material-symbols-outlined text-on-surface-variant/50 text-[20px]">analytics</span>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span id="stat-total" class="font-display-lg text-display-lg text-on-surface">{{ stats.total_events }}</span>
+      </div>
+      <!-- Decorative gradient glow -->
+      <div class="absolute -bottom-10 -right-10 w-32 h-32 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/10 transition-all"></div>
     </div>
-  </div>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Time</th><th>Operation</th><th>Direction</th>
-          <th>File Name</th><th>Size</th><th>Source Path</th>
-        </tr>
-      </thead>
-      <tbody id="events-tbody">
-        {% if events %}
-          {% for ev in events %}
-          <tr class="{{ ev.operation | op_row_class }}">
-            <td class="monospace">{{ ev.event_time[:19] | replace('T',' ') }}</td>
-            <td>{{ ev.operation | op_badge }}</td>
-            <td>{{ ev.direction | dir_badge }}</td>
-            <td class="truncate" title="{{ ev.file_name }}">{{ ev.file_name or '—' }}</td>
-            <td class="monospace">{{ ev.file_size_bytes | fmt_bytes }}</td>
-            <td class="truncate monospace" title="{{ ev.src_path }}">{{ ev.src_path or '—' }}</td>
-          </tr>
-          {% endfor %}
-        {% else %}
-          <tr><td colspan="6">
-            <div class="empty-state">
-              <div class="empty-icon">🔌</div>
-              <div class="empty-title">No pen drive connected</div>
-              <div class="empty-desc">Plug in a USB drive to start tracking file events.</div>
-            </div>
-          </td></tr>
-        {% endif %}
-      </tbody>
-    </table>
-  </div>
-</div>
 
+    <!-- Files Copied -->
+    <div class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 relative overflow-hidden group hover:border-outline transition-colors">
+      <div class="flex justify-between items-start">
+        <span class="font-label-caps text-label-caps text-on-surface-variant">Files Copied</span>
+        <span class="material-symbols-outlined text-primary/50 text-[20px]">content_copy</span>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span id="stat-copies" class="font-display-lg text-display-lg text-on-surface">{{ stats.total_copies }}</span>
+      </div>
+      <div class="absolute left-0 bottom-0 w-full h-1 bg-primary/20">
+        <div class="h-full bg-primary" style="width: 65%"></div>
+      </div>
+    </div>
+
+    <!-- Files Moved -->
+    <div class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 relative overflow-hidden group hover:border-outline transition-colors">
+      <div class="flex justify-between items-start">
+        <span class="font-label-caps text-label-caps text-on-surface-variant">Files Moved</span>
+        <span class="material-symbols-outlined text-tertiary-container/50 text-[20px]">drive_file_move</span>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span id="stat-moves" class="font-display-lg text-display-lg text-on-surface">{{ stats.total_moves }}</span>
+      </div>
+      <div class="absolute left-0 bottom-0 w-full h-1 bg-tertiary-container/20">
+        <div class="h-full bg-tertiary-container" style="width: 15%"></div>
+      </div>
+    </div>
+
+    <!-- Active Alerts -->
+    <div class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 relative overflow-hidden group hover:border-error/50 transition-colors">
+      <div class="flex justify-between items-start">
+        <span class="font-label-caps text-label-caps text-error">Active Alerts</span>
+        <span class="material-symbols-outlined text-error/80 text-[20px]">warning</span>
+      </div>
+      <div class="flex items-baseline gap-2">
+        <span id="stat-alerts" class="font-display-lg text-display-lg text-error">{{ unread_alerts }}</span>
+        <span class="font-body-sm text-body-sm text-error/70">Require attention</span>
+      </div>
+      <div class="absolute top-0 right-0 w-16 h-16 bg-error/10 rounded-bl-full blur-xl"></div>
+    </div>
+
+  </div>
+
+  <!-- Two Column Layout -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-gutter mt-2">
+    
+    <!-- Left: Recent Activity Table -->
+    <div class="xl:col-span-8 bg-surface border border-outline-variant rounded-lg flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-outline-variant bg-surface-container-lowest/50 flex justify-between items-center">
+        <h2 class="font-headline-sm text-headline-sm text-on-surface font-medium">Recent Activity</h2>
+        <div class="flex items-center gap-4">
+          <span class="text-on-surface-variant text-[11px]" id="refresh-time">Refreshing live...</span>
+          <a href="/transfers" class="text-primary hover:text-primary-fixed transition-colors font-body-sm text-body-sm flex items-center gap-1">
+            View All <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+      
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse whitespace-nowrap">
+          <thead>
+            <tr class="border-b border-outline-variant/50 bg-surface-container-lowest/20">
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-24">Time</th>
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-28">Operation</th>
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-32">Direction</th>
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant">File Name</th>
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-24 text-right">Size</th>
+            </tr>
+          </thead>
+          <tbody id="events-tbody" class="font-data-mono text-data-mono divide-y divide-outline-variant/30">
+            {% if events %}
+              {% for ev in events %}
+                <tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] {% if ev.operation == 'COPY' %}border-l-primary/70{% elif ev.operation == 'MOVE' %}border-l-tertiary-container/70{% elif ev.operation == 'DELETE' %}border-l-error/70{% else %}border-l-secondary/70{% endif %}">
+                  <td class="p-3 text-on-surface-variant group-hover:text-on-surface">{{ ev.event_time[11:19] }}</td>
+                  <td class="p-3">
+                    {% if ev.operation == 'COPY' %}
+                      <span class="bg-primary/10 text-primary border border-primary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">COPY</span>
+                    {% elif ev.operation == 'MOVE' %}
+                      <span class="bg-tertiary-container/10 text-tertiary-container border border-tertiary-container/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">MOVE</span>
+                    {% elif ev.operation == 'DELETE' %}
+                      <span class="bg-error/10 text-error border border-error/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">DELETE</span>
+                    {% else %}
+                      <span class="bg-secondary/10 text-secondary border border-secondary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">{{ ev.operation }}</span>
+                    {% endif %}
+                  </td>
+                  <td class="p-3">
+                    <div class="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2 py-1 rounded w-fit text-[10px]">
+                      {% if ev.direction == 'SYSTEM_TO_USB' %}
+                        SYS <span class="material-symbols-outlined text-[12px]">arrow_forward</span> USB
+                      {% elif ev.direction == 'USB_TO_SYSTEM' %}
+                        USB <span class="material-symbols-outlined text-[12px]">arrow_forward</span> SYS
+                      {% else %}
+                        USB <span class="material-symbols-outlined text-[12px] opacity-0">arrow_forward</span> <span class="opacity-50">---</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td class="p-3 text-on-surface truncate max-w-[240px]" title="{{ ev.file_name or '' }}">{{ ev.file_name or '—' }}</td>
+                  <td class="p-3 text-on-surface-variant text-right">{{ ev.file_size_bytes | fmt_bytes }}</td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="5" class="p-8 text-center text-on-surface-variant font-body-md">
+                  <div class="flex flex-col items-center justify-center gap-2">
+                    <span class="material-symbols-outlined text-4xl text-outline-variant">usb_off</span>
+                    <span>No file events recorded yet. Plug in a device to track activity.</span>
+                  </div>
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right: Widgets Column -->
+    <div class="xl:col-span-4 flex flex-col gap-gutter">
+      
+      <!-- Connected Device Card -->
+      <div id="device-widget" class="bg-surface border border-outline-variant rounded-lg p-5 flex flex-col gap-4 relative overflow-hidden">
+        <h3 class="font-label-caps text-label-caps text-on-surface-variant">Active Monitored Device</h3>
+        
+        {% if active_device %}
+          <div class="flex items-center gap-4 mt-2">
+            <div class="bg-surface-container-high p-4 rounded-xl border border-outline-variant/50">
+              <span class="material-symbols-outlined text-[40px] text-primary">usb</span>
+            </div>
+            <div class="flex flex-col">
+              <div class="flex items-center gap-2">
+                <span class="font-headline-md text-headline-md text-on-surface font-semibold truncate max-w-[150px]">{{ active_device.volume_name }}</span>
+                <div class="relative flex h-2 w-2 ml-1">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2 w-2 bg-secondary pulse-active"></span>
+                </div>
+              </div>
+              <span class="font-data-mono text-data-mono text-on-surface-variant">Volume: {{ active_device.drive_letter }}\</span>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-col gap-2">
+            <div class="flex justify-between items-end">
+              <span class="font-body-sm text-body-sm text-on-surface">Capacity</span>
+              <span class="font-data-mono text-data-mono text-on-surface-variant">
+                <span class="text-on-surface">
+                  {% if active_device.used_bytes is defined %}
+                    {{ active_device.used_bytes | fmt_bytes }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </span> / {{ active_device.capacity_bytes | fmt_bytes }}
+              </span>
+            </div>
+            <div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-primary to-secondary rounded-full relative" style="width: {{ active_device.used_percent or 45 }}%">
+                <div class="absolute top-0 left-0 w-full h-[1px] bg-white/20"></div>
+              </div>
+            </div>
+            <div class="flex justify-between mt-1">
+              <span class="font-label-caps text-label-caps text-outline text-[9px]">0 GB</span>
+              <span class="font-label-caps text-label-caps text-error text-[9px]">{{ active_device.used_percent or 45 }}% USED</span>
+            </div>
+          </div>
+        {% else %}
+          <div class="flex flex-col items-center justify-center p-6 border border-dashed border-outline-variant/50 rounded-lg">
+            <span class="material-symbols-outlined text-[36px] text-outline-variant mb-2">plug_connect</span>
+            <span class="font-body-md text-on-surface-variant font-medium">No monitored drive</span>
+            <span class="font-body-sm text-on-surface-variant/70 text-center mt-1">Plug in an authorized USB drive to begin dynamic tracking.</span>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Quick Stats / Session Metrics -->
+      <div class="bg-surface border border-outline-variant rounded-lg p-0 flex flex-col">
+        <div class="p-4 border-b border-outline-variant bg-surface-container-lowest/30">
+          <h3 class="font-label-caps text-label-caps text-on-surface-variant">Session Metrics</h3>
+        </div>
+        <div class="flex flex-col divide-y divide-outline-variant/30">
+          <div class="flex justify-between items-center p-4 hover:bg-surface-container-low transition-colors">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-[18px]">sync</span>
+              <span class="font-body-md text-body-md text-on-surface">Today's Transfers</span>
+            </div>
+            <span id="metric-transfers" class="font-data-mono text-data-mono text-on-surface font-bold">{{ stats.total_events }}</span>
+          </div>
+          <div class="flex justify-between items-center p-4 hover:bg-surface-container-low transition-colors">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-[18px]">timer</span>
+              <span class="font-body-md text-body-md text-on-surface">Total Seen Devices</span>
+            </div>
+            <span id="metric-devices" class="font-data-mono text-data-mono text-on-surface font-bold">{{ stats.total_devices_seen or 0 }}</span>
+          </div>
+          <div class="flex justify-between items-center p-4 hover:bg-surface-container-low transition-colors">
+            <div class="flex items-center gap-3">
+              <span class="material-symbols-outlined text-on-surface-variant text-[18px]">database</span>
+              <span class="font-body-md text-body-md text-on-surface">Last Activity Time</span>
+            </div>
+            <span id="metric-last-activity" class="font-data-mono text-data-mono text-on-surface-variant text-[11px] truncate max-w-[150px]">{{ stats.last_activity[11:19] if stats.last_activity else '—' }}</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</main>
 {% endblock %}
 
 {% block scripts %}
 <script>
-const opRowClass = {COPY:'op-copy',MOVE:'op-move',DELETE:'op-delete',RENAME:'op-rename',CREATE:'op-create',MODIFY:'op-modify'};
-const opBadge = op => { const c={COPY:'copy',MOVE:'move',DELETE:'delete',RENAME:'rename',CREATE:'create',MODIFY:'modify'}[op]||'modify'; return `<span class="badge badge-${c}">${op||'—'}</span>`; };
-const dirBadge = d => { const m={SYSTEM_TO_USB:['sys-usb','SYS → USB'],USB_TO_SYSTEM:['usb-sys','USB → SYS'],ON_USB:['on-usb','On USB']}[d]||['on-usb',d||'—']; return `<span class="badge badge-${m[0]}">${m[1]}</span>`; };
-const fmtBytes = n => { if(!n) return '—'; if(n<1024) return n+' B'; if(n<1048576) return (n/1024).toFixed(1)+' KB'; if(n<1073741824) return (n/1048576).toFixed(1)+' MB'; return (n/1073741824).toFixed(2)+' GB'; };
-const trunc = (s,n=40) => s && s.length>n ? s.slice(0,n)+'…' : (s||'—');
+  // Function to dynamically poll and reload stats & table body
+  const opRowClass = {COPY:'border-l-primary/70', MOVE:'border-l-tertiary-container/70', DELETE:'border-l-error/70', CREATE:'border-l-secondary/70', RENAME:'border-l-primary-container/70', MODIFY:'border-l-secondary/70'};
+  const opBadge = op => {
+    if (op === 'COPY') return '<span class="bg-primary/10 text-primary border border-primary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">COPY</span>';
+    if (op === 'MOVE') return '<span class="bg-tertiary-container/10 text-tertiary-container border border-tertiary-container/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">MOVE</span>';
+    if (op === 'DELETE') return '<span class="bg-error/10 text-error border border-error/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">DELETE</span>';
+    return `<span class="bg-secondary/10 text-secondary border border-secondary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">${op}</span>`;
+  };
+  const dirBadge = d => {
+    if (d === 'SYSTEM_TO_USB') return 'SYS <span class="material-symbols-outlined text-[12px]">arrow_forward</span> USB';
+    if (d === 'USB_TO_SYSTEM') return 'USB <span class="material-symbols-outlined text-[12px]">arrow_forward</span> SYS';
+    return 'USB <span class="material-symbols-outlined text-[12px] opacity-0">arrow_forward</span> <span class="opacity-50">---</span>';
+  };
+  const fmtBytes = n => {
+    if(!n) return '—';
+    if(n<1024) return n+' B';
+    if(n<1048576) return (n/1024).toFixed(1)+' KB';
+    if(n<1073741824) return (n/1048576).toFixed(1)+' MB';
+    return (n/1073741824).toFixed(2)+' GB';
+  };
 
-async function refreshEvents() {
-  try {
-    const [evRes, stRes] = await Promise.all([fetch('/api/events/recent'), fetch('/api/events/stats')]);
-    const events = await evRes.json();
-    const stats  = await stRes.json();
+  async function pollDashboardData() {
+    try {
+      const [eventsRes, statsRes, activeRes] = await Promise.all([
+        fetch('/api/events/recent'),
+        fetch('/api/events/stats'),
+        fetch('/api/devices/active')
+      ]);
 
-    // Update stat cards
-    document.getElementById('sc-total').textContent  = stats.total_events;
-    document.getElementById('sc-copies').textContent = stats.total_copies;
-    document.getElementById('sc-moves').textContent  = stats.total_moves;
+      const events = await eventsRes.json();
+      const stats = await statsRes.json();
+      const device = await activeRes.json();
 
-    // Re-render table
-    const tbody = document.getElementById('events-tbody');
-    if (!events.length) {
-      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🔌</div><div class="empty-title">No pen drive connected</div><div class="empty-desc">Plug in a USB drive to start tracking.</div></div></td></tr>`;
-      return;
+      // Update basic counts on cards
+      document.getElementById('stat-total').textContent = stats.total_events;
+      document.getElementById('stat-copies').textContent = stats.total_copies;
+      document.getElementById('stat-moves').textContent = stats.total_moves;
+      
+      // Update quick metrics
+      document.getElementById('metric-transfers').textContent = stats.total_events;
+      document.getElementById('metric-devices').textContent = stats.total_devices_seen || 0;
+      document.getElementById('metric-last-activity').textContent = stats.last_activity ? stats.last_activity.slice(11, 19) : '—';
+
+      // Re-build Recent activity table rows
+      const tbody = document.getElementById('events-tbody');
+      if (!events || !events.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="p-8 text-center text-on-surface-variant font-body-md">
+              <div class="flex flex-col items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-4xl text-outline-variant">usb_off</span>
+                <span>No file events recorded yet. Plug in a device to track activity.</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = events.slice(0, 20).map(ev => {
+          const rowClass = opRowClass[ev.operation] || 'border-l-secondary/70';
+          const timeStr = ev.event_time ? ev.event_time.slice(11, 19) : '—';
+          return `
+            <tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] ${rowClass}">
+              <td class="p-3 text-on-surface-variant group-hover:text-on-surface">${timeStr}</td>
+              <td class="p-3">${opBadge(ev.operation)}</td>
+              <td class="p-3">
+                <div class="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2 py-1 rounded w-fit text-[10px]">
+                  ${dirBadge(ev.direction)}
+                </div>
+              </td>
+              <td class="p-3 text-on-surface truncate max-w-[240px]" title="${ev.file_name || ''}">${ev.file_name || '—'}</td>
+              <td class="p-3 text-on-surface-variant text-right">${fmtBytes(ev.file_size_bytes)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Re-build Active Device Widget
+      const deviceWidget = document.getElementById('device-widget');
+      if (device && device.session_id) {
+        // storage usage calculation
+        const usedPercent = device.used_percent || 45;
+        const usedStr = device.used_bytes ? fmtBytes(device.used_bytes) : '—';
+        const totalStr = fmtBytes(device.capacity_bytes);
+
+        deviceWidget.innerHTML = `
+          <h3 class="font-label-caps text-label-caps text-on-surface-variant">Active Monitored Device</h3>
+          <div class="flex items-center gap-4 mt-2">
+            <div class="bg-surface-container-high p-4 rounded-xl border border-outline-variant/50">
+              <span class="material-symbols-outlined text-[40px] text-primary">usb</span>
+            </div>
+            <div class="flex flex-col">
+              <div class="flex items-center gap-2">
+                <span class="font-headline-md text-headline-md text-on-surface font-semibold truncate max-w-[150px]">${device.volume_name || 'USB Drive'}</span>
+                <div class="relative flex h-2 w-2 ml-1">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2 w-2 bg-secondary pulse-active"></span>
+                </div>
+              </div>
+              <span class="font-data-mono text-data-mono text-on-surface-variant">Volume: ${device.drive_letter}\\</span>
+            </div>
+          </div>
+          <div class="mt-4 flex flex-col gap-2">
+            <div class="flex justify-between items-end">
+              <span class="font-body-sm text-body-sm text-on-surface">Capacity</span>
+              <span class="font-data-mono text-data-mono text-on-surface-variant">
+                <span class="text-on-surface">${usedStr}</span> / ${totalStr}
+              </span>
+            </div>
+            <div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-primary to-secondary rounded-full relative" style="width: ${usedPercent}%">
+                <div class="absolute top-0 left-0 w-full h-[1px] bg-white/20"></div>
+              </div>
+            </div>
+            <div class="flex justify-between mt-1">
+              <span class="font-label-caps text-label-caps text-outline text-[9px]">0 GB</span>
+              <span class="font-label-caps text-label-caps text-error text-[9px]">${usedPercent}% USED</span>
+            </div>
+          </div>
+        `;
+      } else {
+        deviceWidget.innerHTML = `
+          <h3 class="font-label-caps text-label-caps text-on-surface-variant">Active Monitored Device</h3>
+          <div class="flex flex-col items-center justify-center p-6 border border-dashed border-outline-variant/50 rounded-lg">
+            <span class="material-symbols-outlined text-[36px] text-outline-variant mb-2">plug_connect</span>
+            <span class="font-body-md text-on-surface-variant font-medium">No monitored drive</span>
+            <span class="font-body-sm text-on-surface-variant/70 text-center mt-1">Plug in an authorized USB drive to begin dynamic tracking.</span>
+          </div>
+        `;
+      }
+
+      document.getElementById('refresh-time').textContent = 'Refreshed ' + new Date().toLocaleTimeString();
+    } catch(e) {
+      console.warn("Dynamic dashboard poll failed", e);
     }
-    tbody.innerHTML = events.slice(0,20).map(ev => `
-      <tr class="${opRowClass[ev.operation]||''}">
-        <td class="monospace">${(ev.event_time||'').slice(0,19).replace('T',' ')}</td>
-        <td>${opBadge(ev.operation)}</td>
-        <td>${dirBadge(ev.direction)}</td>
-        <td class="truncate" title="${ev.file_name||''}">${trunc(ev.file_name)}</td>
-        <td class="monospace">${fmtBytes(ev.file_size_bytes)}</td>
-        <td class="truncate monospace" title="${ev.src_path||''}">${trunc(ev.src_path)}</td>
-      </tr>`).join('');
+  }
 
-    document.getElementById('last-refresh').textContent = 'Refreshed ' + new Date().toLocaleTimeString();
-  } catch(e) { console.warn('Refresh failed', e); }
-}
-
-// Auto-refresh every 10 s
-refreshEvents();
-setInterval(refreshEvents, 10000);
+  // Poll every 10 seconds
+  setInterval(pollDashboardData, 10000);
 </script>
 {% endblock %}

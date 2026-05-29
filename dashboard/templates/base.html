@@ -1,61 +1,281 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}PenDrive Tracker{% endblock %}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/style.css">
+  <title>{{ page_title }} - PenDrive Tracker</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+  <!-- Material Symbols Outlined -->
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+
+  <!-- Tailwind Custom Config mapping all design variables to our stylesheet properties using dynamic RGB values -->
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface-container-highest": "rgb(var(--color-surface-container-highest))",
+            "on-background": "rgb(var(--color-on-background))",
+            "on-secondary-fixed": "rgb(var(--color-on-secondary-fixed))",
+            "on-surface": "rgb(var(--color-on-surface))",
+            "on-primary-container": "rgb(var(--color-on-primary-container))",
+            "outline": "rgb(var(--color-outline))",
+            "inverse-surface": "rgb(var(--color-inverse-surface))",
+            "tertiary-fixed-dim": "rgb(var(--color-tertiary-fixed-dim))",
+            "on-error": "rgb(var(--color-on-error))",
+            "on-primary": "rgb(var(--color-on-primary))",
+            "secondary": "rgb(var(--color-secondary))",
+            "surface": "rgb(var(--color-surface))",
+            "on-primary-fixed-variant": "rgb(var(--color-on-primary-fixed-variant))",
+            "secondary-container": "rgb(var(--color-secondary-container))",
+            "on-secondary": "rgb(var(--color-on-secondary))",
+            "inverse-on-surface": "rgb(var(--color-inverse-on-surface))",
+            "on-secondary-container": "rgb(var(--color-on-secondary-container))",
+            "on-tertiary": "rgb(var(--color-on-tertiary))",
+            "on-error-container": "rgb(var(--color-on-error-container))",
+            "surface-container-high": "rgb(var(--color-surface-container-high))",
+            "tertiary-container": "rgb(var(--color-tertiary-container))",
+            "secondary-fixed-dim": "rgb(var(--color-secondary-fixed-dim))",
+            "error-container": "rgb(var(--color-error-container))",
+            "tertiary": "rgb(var(--color-tertiary))",
+            "primary-container": "rgb(var(--color-primary-container))",
+            "surface-variant": "rgb(var(--color-surface-variant))",
+            "inverse-primary": "rgb(var(--color-inverse-primary))",
+            "surface-container": "rgb(var(--color-surface-container))",
+            "error": "rgb(var(--color-error))",
+            "background": "rgb(var(--color-background))",
+            "on-primary-fixed": "rgb(var(--color-on-primary-fixed))",
+            "surface-container-low": "rgb(var(--color-surface-container-low))",
+            "surface-container-lowest": "rgb(var(--color-surface-container-lowest))",
+            "on-tertiary-container": "rgb(var(--color-on-tertiary-container))",
+            "on-secondary-fixed-variant": "rgb(var(--color-on-secondary-fixed-variant))",
+            "primary-fixed-dim": "rgb(var(--color-primary-fixed-dim))",
+            "outline-variant": "rgb(var(--color-outline-variant))",
+            "on-tertiary-fixed-variant": "rgb(var(--color-on-tertiary-fixed-variant))",
+            "surface-tint": "rgb(var(--color-surface-tint))",
+            "primary-fixed": "rgb(var(--color-primary-fixed))",
+            "on-tertiary-fixed": "rgb(var(--color-on-tertiary-fixed))",
+            "surface-bright": "rgb(var(--color-surface-bright))",
+            "secondary-fixed": "rgb(var(--color-secondary-fixed))",
+            "primary": "rgb(var(--color-primary))",
+            "surface-dim": "rgb(var(--color-surface-dim))",
+            "on-surface-variant": "rgb(var(--color-on-surface-variant))",
+            "tertiary-fixed": "rgb(var(--color-tertiary-fixed))"
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          spacing: {
+            "unit": "4px",
+            "base": "4px",
+            "xs": "4px",
+            "sm": "8px",
+            "md": "16px",
+            "lg": "24px",
+            "xl": "40px",
+            "gutter": "16px",
+            "margin-mobile": "16px",
+            "margin-desktop": "24px",
+            "margin": "24px",
+            "max-width": "1440px"
+          },
+          fontFamily: {
+            "data-mono": ["JetBrains Mono"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Inter"],
+            "headline-md": ["Inter"],
+            "label-caps": ["Inter"],
+            "display-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "mono-sm": ["JetBrains Mono"],
+            "headline-lg": ["Inter"],
+            "headline-lg-mobile": ["Inter"]
+          },
+          fontSize: {
+            "data-mono": ["13px", { lineHeight: "18px", letterSpacing: "-0.01em", fontWeight: "500" }],
+            "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+            "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }],
+            "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }],
+            "headline-md": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "600" }],
+            "label-caps": ["11px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "700" }],
+            "display-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }],
+            "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+            "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "600" }],
+            "mono-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }],
+            "headline-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }],
+            "headline-lg-mobile": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "700" }]
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Custom styles override for things that tailwind cannot configure -->
+  <link rel="stylesheet" href="{{ url_for('static', path='/style.css') }}">
+  
+  {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body class="bg-background text-on-background antialiased selection:bg-primary-container selection:text-on-primary-container flex">
+  
+  <!-- Sidebar Navigation -->
+  <nav class="fixed left-0 top-0 h-screen w-[240px] border-r border-outline-variant bg-surface-container-low flex flex-col py-gutter z-50 transition-transform duration-300 -translate-x-full md:translate-x-0">
+    <!-- Header/Logo area -->
+    <div class="px-margin-desktop mb-8 flex flex-col gap-1">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-primary text-2xl">usb</span>
+        <span class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">PenDrive Tracker</span>
+      </div>
+      <span class="font-data-mono text-data-mono text-on-surface-variant ml-8">v2.4.0-pro</span>
+    </div>
 
-<!-- ── SIDEBAR ─────────────────────────────────────────────── -->
-<aside class="sidebar">
-  <div class="sidebar-logo">
-    <span class="logo-icon">🔒</span>
-    <span class="logo-text">PenDrive Tracker</span>
-  </div>
-  <nav class="sidebar-nav">
-    <a href="/"          class="nav-link {% if active_page=='dashboard'  %}active{% endif %}"><span class="nav-icon">🏠</span><span>Dashboard</span></a>
-    <a href="/transfers" class="nav-link {% if active_page=='transfers'  %}active{% endif %}"><span class="nav-icon">📁</span><span>File Transfers</span></a>
-    <a href="/devices"   class="nav-link {% if active_page=='devices'    %}active{% endif %}"><span class="nav-icon">💾</span><span>Devices</span></a>
-    <a href="/alerts"    class="nav-link {% if active_page=='alerts'     %}active{% endif %}"><span class="nav-icon">🔔</span><span>Alerts</span></a>
-  </nav>
-  <div class="sidebar-footer">Phase 1–4 · v0.4.0</div>
-</aside>
+    <!-- Navigation Links -->
+    <div class="flex-grow overflow-y-auto px-2 flex flex-col gap-1">
+      <!-- Dashboard -->
+      <a class="{% if active_page == 'dashboard' %}bg-secondary-container text-on-secondary-container{% else %}text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high{% endif %} rounded-lg mx-2 flex items-center gap-3 px-3 py-2 transition-colors duration-100 group cursor-pointer" href="/">
+        <span class="material-symbols-outlined {% if active_page == 'dashboard' %}icon-fill{% endif %} group-hover:scale-110 transition-transform">dashboard</span>
+        <span class="font-body-md text-body-md {% if active_page == 'dashboard' %}font-medium{% endif %}">Dashboard</span>
+      </a>
 
-<!-- ── MAIN WRAPPER ─────────────────────────────────────────── -->
-<div class="main-wrapper">
+      <!-- File Transfers -->
+      <a class="{% if active_page == 'transfers' %}bg-secondary-container text-on-secondary-container{% else %}text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high{% endif %} rounded-lg mx-2 flex items-center gap-3 px-3 py-2 transition-colors duration-100 group cursor-pointer" href="/transfers">
+        <span class="material-symbols-outlined {% if active_page == 'transfers' %}icon-fill{% endif %} group-hover:scale-110 transition-transform">swap_horiz</span>
+        <span class="font-body-md text-body-md {% if active_page == 'transfers' %}font-medium{% endif %}">File Transfers</span>
+      </a>
 
-  <!-- Top Bar -->
-  <header class="top-bar">
-    <span class="top-bar-title">{% block page_heading %}PenDrive Tracker{% endblock %}</span>
-    <div class="top-bar-right">
-      <span class="clock" id="clock"></span>
-      <div class="status-indicator">
-        <span class="status-dot pulse"></span>
-        <span>Monitoring Active</span>
+      <!-- Devices -->
+      <a class="{% if active_page == 'devices' %}bg-secondary-container text-on-secondary-container{% else %}text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high{% endif %} rounded-lg mx-2 flex items-center gap-3 px-3 py-2 transition-colors duration-100 group cursor-pointer" href="/devices">
+        <span class="material-symbols-outlined {% if active_page == 'devices' %}icon-fill{% endif %} group-hover:scale-110 transition-transform">usb</span>
+        <span class="font-body-md text-body-md {% if active_page == 'devices' %}font-medium{% endif %}">Devices</span>
+      </a>
+
+      <!-- Alerts -->
+      <a class="{% if active_page == 'alerts' %}bg-secondary-container text-on-secondary-container{% else %}text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high{% endif %} rounded-lg mx-2 flex items-center gap-3 px-3 py-2 transition-colors duration-100 group justify-between cursor-pointer" href="/alerts">
+        <div class="flex items-center gap-3">
+          <span class="material-symbols-outlined {% if active_page == 'alerts' %}icon-fill{% endif %} group-hover:scale-110 transition-transform">notifications</span>
+          <span class="font-body-md text-body-md {% if active_page == 'alerts' %}font-medium{% endif %}">Alerts</span>
+        </div>
+        {% if unread_alerts > 0 %}
+          <span class="bg-error text-on-error font-label-caps text-label-caps rounded-full px-2 py-0.5 min-w-[20px] text-center">{{ unread_alerts }}</span>
+        {% endif %}
+      </a>
+
+      <!-- Settings -->
+      <a class="{% if active_page == 'settings' %}bg-secondary-container text-on-secondary-container{% else %}text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high{% endif %} rounded-lg mx-2 flex items-center gap-3 px-3 py-2 transition-colors duration-100 group mt-auto cursor-pointer" href="/settings">
+        <span class="material-symbols-outlined {% if active_page == 'settings' %}icon-fill{% endif %} group-hover:scale-110 transition-transform">settings</span>
+        <span class="font-body-md text-body-md {% if active_page == 'settings' %}font-medium{% endif %}">Settings</span>
+      </a>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="mt-auto px-4 pt-4 border-t border-outline-variant/50">
+      <div class="bg-surface-container rounded-lg p-3 flex items-center gap-3 border border-outline-variant/30">
+        <div class="relative flex h-3 w-3">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-3 w-3 bg-secondary pulse-active"></span>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-body-sm text-body-sm text-on-surface font-medium">Monitoring Active</span>
+          <span class="font-label-caps text-label-caps text-on-surface-variant">System Status</span>
+        </div>
       </div>
     </div>
-  </header>
+  </nav>
 
-  <!-- Page content -->
-  <main class="main-content">
+  <!-- Main Content Wrap -->
+  <div class="flex-grow flex flex-col min-h-screen w-full md:pl-[240px] max-w-full overflow-x-hidden">
+    <!-- TopAppBar Header -->
+    <!-- TopAppBar Header -->
+    <header class="fixed top-0 right-0 h-16 w-full md:w-[calc(100%-240px)] bg-surface border-b border-outline-variant flex justify-between items-center px-lg z-40 transition-all">
+      <div class="flex items-center gap-4">
+        <!-- Mobile Menu Toggle -->
+        <button onclick="toggleMobileMenu()" class="md:hidden text-on-surface-variant hover:text-on-surface focus:outline-none">
+          <span class="material-symbols-outlined">menu</span>
+        </button>
+        
+        <h2 class="font-headline-md text-headline-md text-on-surface font-bold">{{ page_title }}</h2>
+        
+        <!-- Active Device Chip Widget -->
+        {% if active_device %}
+          <div class="hidden lg:flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant">
+            <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+            <span class="font-mono-sm text-mono-sm text-on-surface-variant">{{ active_device.volume_name }} - {{ active_device.drive_letter }}\</span>
+          </div>
+        {% else %}
+          <div class="hidden lg:flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant opacity-60">
+            <span class="w-2 h-2 rounded-full bg-outline"></span>
+            <span class="font-mono-sm text-mono-sm text-on-surface-variant">No Device Connected</span>
+          </div>
+        {% endif %}
+      </div>
+      
+      <div class="flex items-center gap-4">
+        <!-- Header search box -->
+        <div class="relative hidden sm:block">
+          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+          <input id="header-search-input" class="pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent w-64 transition-shadow" placeholder="Search events..." type="text">
+        </div>
+        
+        <!-- Alerts Notifications Alert quick link -->
+        <a href="/alerts" class="p-2 text-on-surface-variant hover:bg-surface-container-highest rounded-full transition-colors relative" aria-label="Notifications">
+          <span class="material-symbols-outlined">notifications</span>
+          {% if unread_alerts > 0 %}
+            <span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span>
+          {% endif %}
+        </a>
+        
+        <!-- Export Events CSV -->
+        <a href="/api/events/export" class="p-2 text-on-surface-variant hover:bg-surface-container-highest rounded-full transition-colors" aria-label="Export CSV">
+          <span class="material-symbols-outlined">file_download</span>
+        </a>
+        
+        <!-- User avatar -->
+        <div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-bold ml-2 select-none">
+          A
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Specific Main Body Block -->
     {% block content %}{% endblock %}
-  </main>
+  </div>
 
-</div><!-- /main-wrapper -->
+  <!-- Global scripts -->
+  <script src="{{ url_for('static', path='/theme-toggle.js') }}"></script>
+  <script>
+    function toggleMobileMenu() {
+      const sidebar = document.querySelector('nav');
+      if (sidebar) {
+        sidebar.classList.toggle('-translate-x-full');
+      }
+    }
 
-<script>
-  // Live clock
-  function tick() {
-    const d = new Date();
-    document.getElementById('clock').textContent =
-      d.toLocaleDateString() + '  ' + d.toLocaleTimeString();
-  }
-  tick(); setInterval(tick, 1000);
-</script>
-{% block scripts %}{% endblock %}
+    // Header search dynamic redirection
+    document.addEventListener("DOMContentLoaded", () => {
+      const headerSearch = document.getElementById("header-search-input");
+      if (headerSearch) {
+        headerSearch.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            const query = encodeURIComponent(headerSearch.value.trim());
+            window.location.href = `/transfers?search=${query}`;
+          }
+        });
+      }
+    });
+  </script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

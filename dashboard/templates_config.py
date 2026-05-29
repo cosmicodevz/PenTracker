@@ -7,12 +7,12 @@ disable autoescape (which breaks Jinja2's LRU cache key in newer versions).
 """
 from __future__ import annotations
 
-from pathlib import Path
-
+from config.settings import RESOURCE_PATH
+import os
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-TEMPLATES_DIR = Path(__file__).parent / "templates"
+TEMPLATES_DIR = os.path.join(RESOURCE_PATH, "dashboard", "templates")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 
@@ -49,7 +49,23 @@ def _op_row_class(op: str | None) -> str:
             }.get((op or "").upper(), "")
 
 
+def _format_time(t: str | None) -> str:
+    if not t: return "—"
+    if "T" in t:
+        return t.split("T")[1][:8]
+    return t
+
+
+def _format_date(t: str | None) -> str:
+    if not t: return "—"
+    if "T" in t:
+        return t.split("T")[0]
+    return t
+
+
 templates.env.filters["fmt_bytes"]    = _fmt_bytes
 templates.env.filters["op_badge"]     = _op_badge
 templates.env.filters["dir_badge"]    = _dir_badge
 templates.env.filters["op_row_class"] = _op_row_class
+templates.env.filters["format_time"]  = _format_time
+templates.env.filters["format_date"]  = _format_date

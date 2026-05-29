@@ -19,8 +19,10 @@ from fastapi.staticfiles import StaticFiles
 
 logger = logging.getLogger(__name__)
 
-DASHBOARD_DIR = Path(__file__).parent
-STATIC_DIR    = DASHBOARD_DIR / "static"
+from config.settings import RESOURCE_PATH
+import os
+
+STATIC_DIR    = os.path.join(RESOURCE_PATH, "dashboard", "static")
 
 app = FastAPI(title="PenDrive Tracker", docs_url=None, redoc_url=None)
 

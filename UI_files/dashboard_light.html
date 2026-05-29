@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>PenDrive Tracker - Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#6063ee",
+                        "tertiary-fixed-dim": "#ffb783",
+                        "secondary-fixed": "#dae2fd",
+                        "on-surface": "#191c1e",
+                        "surface-dim": "#d8dadc",
+                        "outline-variant": "#c7c4d7",
+                        "on-secondary-container": "#5c647a",
+                        "background": "#f7f9fb",
+                        "tertiary": "#904900",
+                        "primary-fixed-dim": "#c0c1ff",
+                        "primary-fixed": "#e1e0ff",
+                        "surface-container-highest": "#e0e3e5",
+                        "on-surface-variant": "#464554",
+                        "secondary-container": "#dae2fd",
+                        "on-tertiary-fixed": "#301400",
+                        "on-tertiary-container": "#fffbff",
+                        "surface-container-high": "#e6e8ea",
+                        "surface-variant": "#e0e3e5",
+                        "on-secondary-fixed": "#131b2e",
+                        "on-secondary-fixed-variant": "#3f465c",
+                        "on-error-container": "#93000a",
+                        "primary": "#4648d4",
+                        "secondary": "#565e74",
+                        "tertiary-container": "#b55d00",
+                        "on-primary-container": "#fffbff",
+                        "surface-tint": "#494bd6",
+                        "inverse-surface": "#2d3133",
+                        "on-secondary": "#ffffff",
+                        "outline": "#767586",
+                        "on-primary": "#ffffff",
+                        "tertiary-fixed": "#ffdcc5",
+                        "surface-container-low": "#f2f4f6",
+                        "surface": "#f7f9fb",
+                        "inverse-primary": "#c0c1ff",
+                        "on-tertiary-fixed-variant": "#703700",
+                        "on-primary-fixed-variant": "#2f2ebe",
+                        "on-background": "#191c1e",
+                        "on-error": "#ffffff",
+                        "on-tertiary": "#ffffff",
+                        "secondary-fixed-dim": "#bec6e0",
+                        "surface-container": "#eceef0",
+                        "error-container": "#ffdad6",
+                        "error": "#ba1a1a",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-bright": "#f7f9fb",
+                        "inverse-on-surface": "#eff1f3",
+                        "on-primary-fixed": "#07006c"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "base": "4px",
+                        "xl": "40px",
+                        "sm": "8px",
+                        "margin": "24px",
+                        "lg": "24px",
+                        "gutter": "16px",
+                        "md": "16px",
+                        "xs": "4px"
+                    },
+                    "fontFamily": {
+                        "label-md": ["Inter"],
+                        "mono-sm": ["JetBrains Mono"],
+                        "headline-md": ["Inter"],
+                        "body-md": ["Inter"],
+                        "headline-lg": ["Inter"],
+                        "headline-lg-mobile": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    "fontSize": {
+                        "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "600" }],
+                        "mono-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-lg-mobile": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen flex">
+<!-- SideNavBar -->
+<nav class="hidden md:flex flex-col h-screen w-64 border-r border-outline-variant bg-surface py-lg px-md shrink-0">
+<div class="mb-8 flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">security</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md text-primary font-bold">PenDrive Tracker</h1>
+<p class="font-label-md text-label-md text-on-surface-variant uppercase">Enterprise Security</p>
+</div>
+</div>
+<div class="flex flex-col gap-2 flex-grow">
+<!-- Active Tab -->
+<a class="flex items-center gap-3 p-3 text-primary font-bold bg-secondary-container rounded-lg cursor-pointer transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span>Dashboard</span>
+</a>
+<!-- Inactive Tabs -->
+<a class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-container-high rounded-lg cursor-pointer transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined">swap_horiz</span>
+<span>File Transfers</span>
+</a>
+<a class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-container-high rounded-lg cursor-pointer transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined">usb</span>
+<span>Devices</span>
+</a>
+<a class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-container-high rounded-lg cursor-pointer transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined">notifications_active</span>
+<span>Alerts</span>
+</a>
+<a class="flex items-center gap-3 p-3 text-on-surface-variant hover:bg-surface-container-high rounded-lg cursor-pointer transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined">settings</span>
+<span>Settings</span>
+</a>
+</div>
+<div class="mt-auto pt-4 border-t border-outline-variant flex items-center gap-2">
+<div class="w-2 h-2 rounded-full bg-[#10B981]"></div>
+<span class="text-sm font-medium text-on-surface-variant">Monitoring Active</span>
+</div>
+</nav>
+<!-- Main Content Area -->
+<main class="flex-1 flex flex-col h-screen overflow-hidden">
+<!-- TopNavBar -->
+<header class="h-16 w-full bg-surface border-b border-outline-variant flex justify-between items-center px-lg shrink-0">
+<div class="flex items-center gap-4">
+<h2 class="font-headline-md text-headline-md text-on-surface font-bold">Dashboard</h2>
+<div class="hidden lg:flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant">
+<span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+<span class="font-mono-sm text-mono-sm text-on-surface-variant">HARMAN(R) - D:\</span>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<div class="relative hidden sm:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+<input class="pl-10 pr-4 py-2 bg-surface border border-outline-variant rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent w-64 transition-shadow" placeholder="Search events..." type="text"/>
+</div>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-highest rounded-full transition-colors relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<button class="p-2 text-on-surface-variant hover:bg-surface-container-highest rounded-full transition-colors">
+<span class="material-symbols-outlined">file_download</span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-bold ml-2">
+                    A
+                </div>
+</div>
+</header>
+<!-- Scrollable Content -->
+<div class="flex-1 overflow-y-auto p-lg bg-background">
+<div class="max-w-7xl mx-auto space-y-lg">
+<!-- Stat Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-md">
+<!-- Total Events -->
+<div class="bg-surface p-md rounded-lg border border-outline-variant flex flex-col gap-2">
+<div class="flex justify-between items-center text-on-surface-variant">
+<span class="font-body-md text-body-md">Total Events</span>
+<span class="material-symbols-outlined text-primary">analytics</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">1,247</span>
+<span class="text-sm text-[#10B981] font-medium">+12 today</span>
+</div>
+</div>
+<!-- Files Copied -->
+<div class="bg-surface p-md rounded-lg border border-outline-variant flex flex-col gap-2">
+<div class="flex justify-between items-center text-on-surface-variant">
+<span class="font-body-md text-body-md">Files Copied</span>
+<span class="material-symbols-outlined text-[#3B82F6]">content_copy</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">842</span>
+</div>
+</div>
+<!-- Files Moved -->
+<div class="bg-surface p-md rounded-lg border border-outline-variant flex flex-col gap-2">
+<div class="flex justify-between items-center text-on-surface-variant">
+<span class="font-body-md text-body-md">Files Moved</span>
+<span class="material-symbols-outlined text-[#F59E0B]">drive_file_move</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-on-surface">156</span>
+</div>
+</div>
+<!-- Active Alerts -->
+<div class="bg-surface p-md rounded-lg border border-[#FCA5A5] flex flex-col gap-2 relative overflow-hidden">
+<div class="absolute top-0 right-0 w-16 h-16 bg-[#FEE2E2] rounded-bl-full -z-10 opacity-50"></div>
+<div class="flex justify-between items-center text-on-surface-variant">
+<span class="font-body-md text-body-md font-semibold text-error">Active Alerts</span>
+<span class="material-symbols-outlined text-error">warning</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-headline-lg text-headline-lg text-error">3</span>
+<span class="text-sm text-error">Require attention</span>
+</div>
+</div>
+</div>
+<!-- Main Layout Grid -->
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-lg">
+<!-- Recent Activity Table (Takes up 2 columns) -->
+<div class="xl:col-span-2 bg-surface rounded-lg border border-outline-variant overflow-hidden flex flex-col">
+<div class="p-md border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
+<h3 class="font-headline-md text-headline-md text-on-surface">Recent Activity</h3>
+<button class="text-primary text-sm font-semibold hover:underline">View All</button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead class="bg-surface-container-low border-b border-outline-variant font-label-md text-label-md text-on-surface-variant uppercase">
+<tr>
+<th class="py-3 px-4 font-semibold">Time</th>
+<th class="py-3 px-4 font-semibold">Operation</th>
+<th class="py-3 px-4 font-semibold">Direction</th>
+<th class="py-3 px-4 font-semibold">File Name</th>
+<th class="py-3 px-4 font-semibold">Size</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container text-body-md">
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-3 px-4 text-on-surface-variant whitespace-nowrap">10:42:15 AM</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#DBEAFE] text-[#1E40AF] border border-[#BFDBFE]">Copy</span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant font-mono-sm text-mono-sm">SYS <span class="material-symbols-outlined text-[14px] align-middle">arrow_forward</span> USB</td>
+<td class="py-3 px-4 font-mono-sm text-mono-sm text-on-surface truncate max-w-[200px]">Q3_Financial_Report_Final.xlsx</td>
+<td class="py-3 px-4 text-on-surface-variant">4.2 MB</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-3 px-4 text-on-surface-variant whitespace-nowrap">10:38:05 AM</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">Move</span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant font-mono-sm text-mono-sm">SYS <span class="material-symbols-outlined text-[14px] align-middle">arrow_forward</span> USB</td>
+<td class="py-3 px-4 font-mono-sm text-mono-sm text-on-surface truncate max-w-[200px]">Employee_Data_Export.csv</td>
+<td class="py-3 px-4 text-on-surface-variant">12.8 MB</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-3 px-4 text-on-surface-variant whitespace-nowrap">10:15:22 AM</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#FEE2E2] text-[#991B1B] border border-[#FECACA]">Delete</span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant font-mono-sm text-mono-sm">USB <span class="material-symbols-outlined text-[14px] align-middle">close</span></td>
+<td class="py-3 px-4 font-mono-sm text-mono-sm text-on-surface truncate max-w-[200px]">old_presentation_v2.pptx</td>
+<td class="py-3 px-4 text-on-surface-variant">22.1 MB</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-3 px-4 text-on-surface-variant whitespace-nowrap">09:55:10 AM</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#D1FAE5] text-[#065F46] border border-[#A7F3D0]">Create</span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant font-mono-sm text-mono-sm">USB <span class="material-symbols-outlined text-[14px] align-middle">add</span></td>
+<td class="py-3 px-4 font-mono-sm text-mono-sm text-on-surface truncate max-w-[200px]">New_Folder</td>
+<td class="py-3 px-4 text-on-surface-variant">--</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="py-3 px-4 text-on-surface-variant whitespace-nowrap">09:52:01 AM</td>
+<td class="py-3 px-4">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[#E0E7FF] text-[#3730A3] border border-[#C7D2FE]">Rename</span>
+</td>
+<td class="py-3 px-4 text-on-surface-variant font-mono-sm text-mono-sm">USB</td>
+<td class="py-3 px-4 font-mono-sm text-mono-sm text-on-surface truncate max-w-[200px]">draft.txt -&gt; final.txt</td>
+<td class="py-3 px-4 text-on-surface-variant">12 KB</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Right Column: Device & Metrics -->
+<div class="flex flex-col gap-lg">
+<!-- Active Device Card -->
+<div class="bg-surface rounded-lg border border-outline-variant p-md">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-4">Active Monitored Device</h3>
+<div class="flex items-start gap-4 mb-6">
+<div class="w-12 h-12 bg-surface-container rounded-lg flex items-center justify-center border border-outline-variant shrink-0">
+<span class="material-symbols-outlined text-[28px] text-on-surface-variant">usb</span>
+</div>
+<div class="flex-1">
+<h4 class="font-semibold text-on-surface text-base">HARMAN(R)</h4>
+<p class="font-mono-sm text-mono-sm text-on-surface-variant mt-1">Mount: D:\</p>
+<div class="inline-flex items-center gap-1 mt-2 px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#065F46] border border-[#A7F3D0] text-xs font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span> Authorized
+                                    </div>
+</div>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between text-sm text-on-surface-variant">
+<span>Storage Capacity</span>
+<span class="font-mono-sm text-mono-sm">91% Used</span>
+</div>
+<div class="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full bg-[#EF4444] rounded-full" style="width: 91%"></div>
+</div>
+<div class="flex justify-between text-xs text-on-surface-variant font-mono-sm text-mono-sm pt-1">
+<span>29.1 GB</span>
+<span>32.0 GB Total</span>
+</div>
+</div>
+</div>
+<!-- Session Metrics -->
+<div class="bg-surface rounded-lg border border-outline-variant p-md flex-1">
+<h3 class="font-headline-md text-headline-md text-on-surface mb-4">Session Metrics</h3>
+<div class="space-y-4">
+<div class="flex justify-between items-center py-2 border-b border-surface-container">
+<span class="text-on-surface-variant text-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">schedule</span> Duration
+                                    </span>
+<span class="font-mono-sm text-mono-sm text-on-surface font-semibold">02h 45m</span>
+</div>
+<div class="flex justify-between items-center py-2 border-b border-surface-container">
+<span class="text-on-surface-variant text-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">download</span> Data Read
+                                    </span>
+<span class="font-mono-sm text-mono-sm text-on-surface font-semibold">4.2 GB</span>
+</div>
+<div class="flex justify-between items-center py-2 border-b border-surface-container">
+<span class="text-on-surface-variant text-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">upload</span> Data Written
+                                    </span>
+<span class="font-mono-sm text-mono-sm text-on-surface font-semibold">856 MB</span>
+</div>
+<div class="flex justify-between items-center py-2 border-b border-surface-container">
+<span class="text-on-surface-variant text-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">speed</span> Avg. Transfer
+                                    </span>
+<span class="font-mono-sm text-mono-sm text-on-surface font-semibold">45 MB/s</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

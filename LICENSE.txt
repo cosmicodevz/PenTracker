@@ -1,0 +1,4 @@
+PenDrive Tracker v1.0.0
+Copyright 2026 PenDrive Tracker Publisher
+All rights reserved.
+This software is provided for monitoring USB activity on authorized systems only.

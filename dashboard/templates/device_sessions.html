@@ -1,62 +1,70 @@
 {% extends "base.html" %}
-{% block title %}Device Sessions — PenDrive Tracker{% endblock %}
-{% block page_heading %}Device Sessions{% endblock %}
 
 {% block content %}
-
-<div class="card">
-  <div class="card-header">
-    <span class="card-title">🔌 Connection Sessions</span>
-    <span class="text-muted" style="font-size:12px">Device: {{ fingerprint }}</span>
+<!-- Main Content Area -->
+<main class="mt-16 p-margin-mobile md:p-margin-desktop min-h-[calc(100vh-64px)] flex flex-col gap-gutter max-w-full overflow-hidden">
+  
+  <div class="flex items-center justify-between mb-2">
+    <div>
+      <h2 class="font-headline-md text-headline-md text-on-surface mb-1">Device Connection Sessions</h2>
+      <p class="font-body-md text-body-md text-on-surface-variant">Device fingerprint: {{ fingerprint }}</p>
+    </div>
+    <a href="/devices" class="bg-surface-container border border-outline text-on-surface hover:bg-surface-container-high font-body-sm text-body-sm px-4 py-2 rounded transition-colors select-none flex items-center gap-2 active:scale-95 duration-100">
+      <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+      <span>Back to Devices</span>
+    </a>
   </div>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Session ID</th>
-          <th>Drive Letter</th>
-          <th>Connected At</th>
-          <th>Disconnected At</th>
-          <th>Files Transferred</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% if sessions %}
-          {% for s in sessions %}
-          <tr class="{% if s.session_id == active_session_id %}device-active{% endif %}">
-            <td class="monospace">{{ s.session_id.split('-')[0] }}…</td>
-            <td><strong>{{ s.drive_letter or '—' }}</strong></td>
-            <td class="monospace">{{ s.connected_at[:19] | replace('T',' ') if s.connected_at else '—' }}</td>
-            <td class="monospace">
-              {% if s.session_id == active_session_id %}
-                <span class="badge badge-active">● Connected</span>
-              {% elif s.disconnected_at %}
-                {{ s.disconnected_at[:19] | replace('T',' ') }}
-              {% else %}—{% endif %}
-            </td>
-            <td>{{ s.file_count or 0 }}</td>
-            <td>
-              <a href="/transfers?session_id={{ s.session_id }}" class="btn btn-outline btn-sm">View Files</a>
-            </td>
+
+  <!-- Table Container -->
+  <div class="bg-surface border border-outline-variant rounded-lg flex flex-col overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse whitespace-nowrap">
+        <thead>
+          <tr class="border-b border-outline-variant/50 bg-surface-container-lowest/20">
+            <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[8%]">#</th>
+            <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[12%]">Drive</th>
+            <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[30%]">Connected At</th>
+            <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[30%]">Disconnected At</th>
+            <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[20%]">Files Transferred</th>
+            <th class="p-3 font-label-caps text-label-caps text-on-surface-variant text-right"></th>
           </tr>
-          {% endfor %}
-        {% else %}
-          <tr><td colspan="6">
-            <div class="empty-state">
-              <div class="empty-icon">🔌</div>
-              <div class="empty-title">No sessions found</div>
-              <div class="empty-desc">This device has no recorded sessions.</div>
-            </div>
-          </td></tr>
-        {% endif %}
-      </tbody>
-    </table>
+        </thead>
+        <tbody class="font-data-mono text-data-mono divide-y divide-outline-variant/30">
+          {% if sessions %}
+            {% for s in sessions %}
+              {% set is_active = s.session_id == active_session_id %}
+              <tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] {% if is_active %}border-l-secondary/70 bg-secondary/5{% else %}border-l-transparent{% endif %}">
+                <td class="p-3 text-on-surface-variant font-medium" title="Session UUID: {{ s.session_id }}">{{ loop.index }}</td>
+                <td class="p-3 text-on-surface font-semibold">{{ s.drive_letter or '—' }}</td>
+                <td class="p-3 text-on-surface-variant" title="{{ s.connected_at }}">{{ s.connected_at[11:19] }} ({{ s.connected_at[:10] }})</td>
+                <td class="p-3">
+                  {% if is_active %}
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-secondary/15 text-secondary border border-secondary/20 text-[10px] font-bold tracking-wider">● CONNECTED</span>
+                  {% elif s.disconnected_at %}
+                    <span class="text-on-surface-variant" title="{{ s.disconnected_at }}">{{ s.disconnected_at[11:19] }} ({{ s.disconnected_at[:10] }})</span>
+                  {% else %}
+                    <span class="text-on-surface-variant/40">—</span>
+                  {% endif %}
+                </td>
+                <td class="p-3 text-on-surface font-bold">{{ s.file_count or 0 }}</td>
+                <td class="p-3 text-right">
+                  <a href="/transfers?session_id={{ s.session_id }}" class="bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold px-3 py-1 rounded transition-colors focus:outline-none mr-4">View Files</a>
+                </td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="6" class="p-8 text-center text-on-surface-variant font-body-md">
+                <div class="flex flex-col items-center justify-center gap-2">
+                  <span class="material-symbols-outlined text-4xl text-outline-variant">plug_connect</span>
+                  <span>No connection sessions cataloged for this device.</span>
+                </div>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
   </div>
-</div>
-
-<div style="margin-top: 15px;">
-  <a href="/devices" class="btn btn-outline">← Back to Devices</a>
-</div>
-
+</main>
 {% endblock %}

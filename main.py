@@ -81,9 +81,26 @@ def on_device_disconnected(session_id: str) -> None:
 # Main
 # ---------------------------------------------------------------------------
 
+_instance_socket = None
+
 def main() -> None:
+    print("PenDrive Tracker — Development Mode")
+    print("For production use: python tray/tray_app.py")
+    print("Tip: Run as Administrator for USB detection to work.\n")
+
+    global _instance_socket
     _setup_logging()
     log = logging.getLogger("main")
+
+    # Single-instance lock
+    import socket
+    try:
+        _instance_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        _instance_socket.bind(("127.0.0.1", 55912))
+        _instance_socket.listen(1)
+    except OSError:
+        log.error("❌ Another instance of PenDrive Tracker is already running. Exiting.")
+        sys.exit(1)
 
     log.info("=" * 64)
     log.info("  pendrive-tracker  —  Phase 1 + 2 + 3 + 4")

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>PenDrive Tracker - Settings</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Config -->
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface-container-highest": "#35343e",
+                        "on-background": "#e4e1ee",
+                        "on-secondary-fixed": "#002118",
+                        "on-surface": "#e4e1ee",
+                        "on-primary-container": "#1b0091",
+                        "outline": "#918fa1",
+                        "inverse-surface": "#e4e1ee",
+                        "tertiary-fixed-dim": "#ffb785",
+                        "on-error": "#690005",
+                        "on-primary": "#2000a4",
+                        "secondary": "#41eec2",
+                        "surface": "#13121b",
+                        "on-primary-fixed-variant": "#3622ca",
+                        "secondary-container": "#00d1a7",
+                        "on-secondary": "#00382b",
+                        "inverse-on-surface": "#302f39",
+                        "on-secondary-container": "#005441",
+                        "on-tertiary": "#502500",
+                        "on-error-container": "#ffdad6",
+                        "surface-container-high": "#2a2933",
+                        "tertiary-container": "#db761f",
+                        "secondary-fixed-dim": "#28dfb5",
+                        "error-container": "#93000a",
+                        "tertiary": "#ffb785",
+                        "primary-container": "#8781ff",
+                        "surface-variant": "#35343e",
+                        "inverse-primary": "#4f44e2",
+                        "surface-container": "#1f1f28",
+                        "error": "#ffb4ab",
+                        "background": "#13121b",
+                        "on-primary-fixed": "#100069",
+                        "surface-container-low": "#1b1b24",
+                        "surface-container-lowest": "#0e0d16",
+                        "on-tertiary-container": "#461f00",
+                        "on-secondary-fixed-variant": "#00513f",
+                        "primary-fixed-dim": "#c4c0ff",
+                        "outline-variant": "#464555",
+                        "on-tertiary-fixed-variant": "#713700",
+                        "surface-tint": "#c4c0ff",
+                        "primary-fixed": "#e3dfff",
+                        "on-tertiary-fixed": "#301400",
+                        "surface-bright": "#393842",
+                        "secondary-fixed": "#55fcd0",
+                        "primary": "#c4c0ff",
+                        "surface-dim": "#13121b",
+                        "on-surface-variant": "#c7c4d8",
+                        "tertiary-fixed": "#ffdcc6"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    spacing: {
+                        "unit": "4px",
+                        "gutter": "16px",
+                        "margin-mobile": "16px",
+                        "margin-desktop": "24px",
+                        "max-width": "1440px"
+                    },
+                    fontFamily: {
+                        "data-mono": ["JetBrains Mono"],
+                        "body-md": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-sm": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "display-lg": ["Inter"],
+                        "body-lg": ["Inter"]
+                    },
+                    fontSize: {
+                        "data-mono": ["13px", { lineHeight: "18px", letterSpacing: "-0.01em", fontWeight: "500" }],
+                        "body-md": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+                        "body-sm": ["12px", { lineHeight: "16px", fontWeight: "400" }],
+                        "headline-sm": ["18px", { lineHeight: "24px", fontWeight: "600" }],
+                        "headline-md": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "600" }],
+                        "label-caps": ["11px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "700" }],
+                        "display-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }],
+                        "body-lg": ["16px", { lineHeight: "24px", fontWeight: "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .icon-fill {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        
+        /* Custom scrollbar for dark theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #13121b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #35343e;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #464555;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background antialiased selection:bg-primary-container selection:text-on-primary-container flex">
+<!-- SideNavBar -->
+<nav class="fixed left-0 top-0 h-screen w-[240px] border-r border-outline-variant bg-surface-container-low flex flex-col py-gutter z-50 transition-transform duration-300 -translate-x-full md:translate-x-0">
+<!-- Header -->
+<div class="px-margin-desktop mb-8 flex flex-col gap-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-2xl">usb</span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">PenDrive Tracker</span>
+</div>
+<span class="font-data-mono text-data-mono text-on-surface-variant ml-8">v2.4.0-pro</span>
+</div>
+<!-- Navigation Links -->
+<div class="flex-1 overflow-y-auto px-2 flex flex-col gap-1">
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded-lg mx-2 flex items-center gap-3 px-3 py-2 group" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform">dashboard</span>
+<span class="font-body-md text-body-md">Dashboard</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded-lg mx-2 flex items-center gap-3 px-3 py-2 group" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform">swap_horiz</span>
+<span class="font-body-md text-body-md">File Transfers</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded-lg mx-2 flex items-center gap-3 px-3 py-2 group" href="#">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform">usb</span>
+<span class="font-body-md text-body-md">Devices</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded-lg mx-2 flex items-center gap-3 px-3 py-2 group justify-between" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined group-hover:scale-110 transition-transform">notifications</span>
+<span class="font-body-md text-body-md">Alerts</span>
+</div>
+<span class="bg-error text-on-error font-label-caps text-label-caps rounded-full px-2 py-0.5 min-w-[20px] text-center">3</span>
+</a>
+<!-- Active: Settings -->
+<a class="bg-secondary-container text-on-secondary-container rounded-lg mx-2 flex items-center gap-3 px-3 py-2 transition-colors active:scale-95 duration-100 group mt-auto" href="#">
+<span class="material-symbols-outlined icon-fill group-hover:scale-110 transition-transform">settings</span>
+<span class="font-body-md text-body-md font-medium">Settings</span>
+</a>
+</div>
+<!-- Footer / System Status -->
+<div class="mt-auto px-4 pt-4 border-t border-outline-variant/50">
+<div class="bg-surface-container rounded-lg p-3 flex items-center gap-3 border border-outline-variant/30">
+<div class="relative flex h-3 w-3">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-3 w-3 bg-secondary"></span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Monitoring Active</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant">System Status</span>
+</div>
+</div>
+</div>
+</nav>
+<!-- TopAppBar -->
+<header class="fixed top-0 right-0 h-[56px] w-full md:w-[calc(100%-240px)] border-b border-outline-variant bg-surface flex items-center justify-between px-margin-desktop z-40 transition-all">
+<div class="flex items-center gap-4">
+<!-- Mobile Menu Toggle (Visible only on mobile) -->
+<button class="md:hidden text-on-surface-variant hover:text-on-surface">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm font-bold text-on-surface">Settings</h1>
+</div>
+<div class="flex items-center gap-4">
+<!-- Search Space -->
+<div class="relative w-64 focus-within:ring-2 focus-within:ring-primary/20 rounded-md hidden sm:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+<input class="w-full bg-surface-container-high border border-outline-variant text-on-surface rounded-md py-1.5 pl-9 pr-3 font-body-sm text-body-sm placeholder:text-on-surface-variant/50 focus:outline-none focus:border-primary transition-colors" placeholder="Search parameters..." type="text"/>
+</div>
+<!-- Actions -->
+<div class="flex items-center gap-2 ml-4 border-l border-outline-variant/50 pl-4">
+<button aria-label="Notifications" class="relative text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest rounded-full p-2 transition-all">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full border border-surface"></span>
+</button>
+<button aria-label="Profile" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest rounded-full p-2 transition-all">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="mt-[56px] ml-0 md:ml-[240px] p-margin-mobile md:p-margin-desktop min-h-[calc(100vh-56px)] w-full flex justify-center">
+<div class="w-full max-w-[720px] flex flex-col gap-6 pb-20">
+<!-- Page Header -->
+<div class="mb-4">
+<h2 class="font-headline-md text-headline-md text-on-surface mb-1">System Configuration</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">Manage global tracker parameters, alerts, and storage policies.</p>
+</div>
+<!-- 1. Monitoring Configuration -->
+<section class="bg-surface border border-outline-variant rounded-lg overflow-hidden flex flex-col">
+<div class="p-4 border-b border-outline-variant bg-surface-container-lowest/50 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">policy</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface font-medium">Monitoring Scope</h3>
+</div>
+<div class="p-6 flex flex-col gap-8">
+<!-- Targeted Folders -->
+<div>
+<div class="flex justify-between items-baseline mb-4">
+<label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider">Targeted Directories</label>
+<span class="font-data-mono text-data-mono text-on-surface-variant text-[11px]">3 SELECTED</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+<label class="flex items-center gap-3 p-3 rounded-lg bg-surface-container-low border border-outline-variant hover:border-outline cursor-pointer group transition-colors">
+<input checked="" class="form-checkbox w-4 h-4 rounded border-outline-variant bg-surface-container-highest text-primary focus:ring-primary focus:ring-offset-surface" type="checkbox"/>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors text-[20px]">folder</span>
+<span class="font-data-mono text-data-mono text-on-surface">C:\Users\Public</span>
+</label>
+<label class="flex items-center gap-3 p-3 rounded-lg bg-surface-container-low border border-outline-variant hover:border-outline cursor-pointer group transition-colors">
+<input checked="" class="form-checkbox w-4 h-4 rounded border-outline-variant bg-surface-container-highest text-primary focus:ring-primary focus:ring-offset-surface" type="checkbox"/>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors text-[20px]">folder</span>
+<span class="font-data-mono text-data-mono text-on-surface">D:\Data_Store</span>
+</label>
+<label class="flex items-center gap-3 p-3 rounded-lg bg-surface-container-low border border-outline-variant hover:border-outline cursor-pointer group transition-colors">
+<input class="form-checkbox w-4 h-4 rounded border-outline-variant bg-surface-container-highest text-primary focus:ring-primary focus:ring-offset-surface" type="checkbox"/>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary transition-colors text-[20px]">folder</span>
+<span class="font-data-mono text-data-mono text-on-surface">C:\Temp</span>
+</label>
+<label class="flex items-center gap-3 p-3 rounded-lg border border-dashed border-outline-variant hover:border-primary/50 hover:bg-surface-container-high cursor-pointer group transition-all">
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary text-[20px]">add</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant group-hover:text-primary">Add Directory</span>
+</label>
+</div>
+</div>
+<div class="h-px w-full bg-outline-variant/30"></div>
+<!-- Heuristics Sliders -->
+<div class="flex flex-col gap-6">
+<label class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider mb-2">Heuristic Parameters</label>
+<div class="flex flex-col gap-2">
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface">Correlation Window</span>
+<span class="font-data-mono text-data-mono text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded">120 sec</span>
+</div>
+<input class="w-full h-1.5 bg-surface-container-highest rounded-full appearance-none cursor-pointer accent-primary mt-2" max="300" min="10" type="range" value="120"/>
+<div class="flex justify-between font-label-caps text-[10px] text-on-surface-variant/50 mt-1">
+<span>10s</span>
+<span>300s</span>
+</div>
+</div>
+<div class="flex flex-col gap-2 mt-2">
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface">Detection Delay Tolerance</span>
+<span class="font-data-mono text-data-mono text-secondary bg-secondary/10 border border-secondary/20 px-2 py-0.5 rounded">500 ms</span>
+</div>
+<input class="w-full h-1.5 bg-surface-container-highest rounded-full appearance-none cursor-pointer accent-secondary mt-2" max="2000" min="100" type="range" value="500"/>
+<div class="flex justify-between font-label-caps text-[10px] text-on-surface-variant/50 mt-1">
+<span>100ms</span>
+<span>2000ms</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+</body></html>
