@@ -93,7 +93,7 @@ class PenDriveEventHandler(FileSystemEventHandler):
     # ------------------------------------------------------------------
 
     def on_created(self, event: FileSystemEvent) -> None:
-        if event.is_directory or self._is_too_deep_for_system(event.src_path):
+        if event.is_directory:
             return
         norm = self._normalize_path(event.src_path)
         with self._debounce_lock:
@@ -102,7 +102,7 @@ class PenDriveEventHandler(FileSystemEventHandler):
         self._emit("CREATED", event.src_path)
 
     def on_deleted(self, event: FileSystemEvent) -> None:
-        if event.is_directory or self._is_too_deep_for_system(event.src_path):
+        if event.is_directory:
             return
         norm = self._normalize_path(event.src_path)
         with self._debounce_lock:
@@ -112,7 +112,7 @@ class PenDriveEventHandler(FileSystemEventHandler):
     def on_modified(self, event: FileSystemEvent) -> None:
         if event.is_directory:
             return
-        if self._is_too_deep_for_system(event.src_path):
+        if self._is_noise_path(event.src_path):
             return
         norm = self._normalize_path(event.src_path)
         with self._debounce_lock:
@@ -149,7 +149,7 @@ class PenDriveEventHandler(FileSystemEventHandler):
         self._emit("MODIFIED", event.src_path)
 
     def on_moved(self, event: FileMovedEvent) -> None:
-        if event.is_directory or self._is_too_deep_for_system(event.src_path):
+        if event.is_directory:
             return
         norm_dest = self._normalize_path(event.dest_path)
         with self._debounce_lock:
@@ -172,20 +172,48 @@ class PenDriveEventHandler(FileSystemEventHandler):
             del self.recent_creates[k]
         self._last_cleanup = now
 
+    _EXCLUDED_PATHS = [
+        "\\appdata\\local\\temp",
+        "\\appdata\\local\\google",
+        "\\appdata\\local\\mozilla",
+        "\\appdata\\local\\microsoft",
+        "\\appdata\\roaming\\microsoft",
+        "\\appdata\\local\\packages",
+        "\\appdata\\locallow",
+        "\\windows\\temp",
+        "\\windows\\system32",
+        "$recycle.bin",
+        "system volume information",
+        "\\.git\\",
+        "\\node_modules\\",
+        "\\__pycache__\\",
+        "\\.venv\\",
+        "\\venv\\",
+        "\\cache\\",
+        "\\gpucache\\",
+        "\\code cache\\",
+    ]
+
     def _is_too_deep_for_system(self, path: str) -> bool:
-        """Limit system-folder watching to 2 levels deep."""
+        """
+        Renamed to avoid breaking existing calls.
+        Now excludes known noisy system paths instead of
+        limiting by depth.
+        USB paths are never excluded.
+        """
         if self._watch_location(path) == "USB":
-            return False
-        norm_path = self._normalize_path(path)
-        for sf in self._system_folders:
-            if norm_path.startswith(sf):
-                try:
-                    rel   = os.path.relpath(norm_path, sf)
-                    parts = Path(rel).parts
-                    return len(parts) > 2
-                except ValueError:
-                    pass
+            return False  # Never filter USB events
+
+        norm = path.lower().replace('/', '\\')
+        for excluded in self._EXCLUDED_PATHS:
+            if excluded in norm:
+                return True
+
         return False
+
+    def _is_noise_path(self, path: str) -> bool:
+        """Alias used by on_modified — same logic as _is_too_deep_for_system."""
+        return self._is_too_deep_for_system(path)
 
     def _is_debounced(self, path: str) -> bool:
         key = self._normalize_path(path)
