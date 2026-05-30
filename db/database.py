@@ -730,3 +730,30 @@ def delete_device_by_fingerprint(fingerprint: str, db_path: str | None = None) -
             {"fp": fingerprint}
         )
         return result.rowcount > 0
+
+
+def update_event_operation(file_name: str, event_time: str, 
+                            new_operation: str) -> bool:
+    """
+    Update the operation field of a recently inserted event.
+    Used for COPY -> MOVE reclassification.
+    Returns True if record found and updated.
+    """
+    try:
+        engine = get_engine()
+        with engine.begin() as conn:
+            result = conn.execute(
+                text(
+                    """UPDATE file_events 
+                       SET operation = :op
+                       WHERE file_name = :fn 
+                       AND event_time = :et
+                       AND datetime(event_time) > datetime('now', '-30 seconds')"""
+                ),
+                {"op": new_operation, "fn": file_name, "et": event_time}
+            )
+            return result.rowcount > 0
+    except Exception as e:
+        logger.error("update_event_operation failed: %s", e)
+        return False
+

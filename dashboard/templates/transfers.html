@@ -89,68 +89,69 @@
             <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[10%]">Time</th>
             <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[12%]">Type</th>
             <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[15%]">Direction</th>
-            <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[20%]">File Name</th>
+            <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[23%]">File Name</th>
             <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[10%]">Size</th>
-            <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[20%]">Path (Src / Dst)</th>
-            <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[8%]">Hash</th>
+            <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-[25%]">Path (Src / Dst)</th>
           </tr>
         </thead>
         <tbody class="font-data-mono text-data-mono divide-y divide-outline-variant/30">
           {% if events %}
             {% for ev in events %}
               {% set idx = (page - 1) * per_page + loop.index %}
-              <tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] {% if ev.operation == 'COPY' %}border-l-primary/70{% elif ev.operation == 'MOVE' %}border-l-tertiary-container/70{% elif ev.operation == 'DELETE' %}border-l-error/70{% else %}border-l-secondary/70{% endif %}">
+              <tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] cursor-pointer {% if ev.operation == 'COPY' %}border-l-primary/70{% elif ev.operation == 'MOVE' %}border-l-tertiary-container/70{% elif ev.operation == 'DELETE' %}border-l-error/70{% else %}border-l-secondary/70{% endif %}"
+                  onclick="showEventModal(this)"
+                  data-id="{{ ev.id }}"
+                  data-time="{{ ev.event_time }}"
+                  data-operation="{{ ev.operation }}"
+                  data-direction="{{ ev.direction }}"
+                  data-file-name="{{ ev.file_name or '' }}"
+                  data-file-size="{{ ev.file_size_bytes | fmt_bytes }}"
+                  data-src-path="{{ ev.src_path or '' }}"
+                  data-dst-path="{{ ev.dst_path or '' }}"
+                  data-username="{{ ev.username or '' }}">
                 <td class="p-3 text-center text-on-surface-variant">{{ idx }}</td>
-                <td class="p-3 text-on-surface-variant group-hover:text-on-surface" title="{{ ev.event_time }}">{{ ev.event_time[11:19] }}</td>
+                <td class="p-3 text-on-surface-variant group-hover:text-on-surface font-data-mono text-[11px]" title="{{ ev.event_time }}">{{ ev.event_time | fmt_indian_time }}</td>
                 <td class="p-3">
                   {% if ev.operation == 'COPY' %}
-                    <span class="bg-primary/10 text-primary border border-primary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">COPY</span>
+                    <span class="inline-flex items-center gap-1.5 bg-primary/10 text-primary border border-primary/20 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span>COPY</span>
                   {% elif ev.operation == 'MOVE' %}
-                    <span class="bg-tertiary-container/10 text-tertiary-container border border-tertiary-container/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">MOVE</span>
+                    <span class="inline-flex items-center gap-1.5 bg-tertiary-container/15 text-tertiary-container border border-tertiary-container/25 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full bg-tertiary-container"></span>MOVE</span>
                   {% elif ev.operation == 'DELETE' %}
-                    <span class="bg-error/10 text-error border border-error/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">DELETE</span>
+                    <span class="inline-flex items-center gap-1.5 bg-error/15 text-error border border-error/25 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full bg-error"></span>DELETE</span>
                   {% else %}
-                    <span class="bg-secondary/10 text-secondary border border-secondary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">{{ ev.operation }}</span>
+                    <span class="inline-flex items-center gap-1.5 bg-secondary/15 text-secondary border border-secondary/25 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>{{ ev.operation }}</span>
                   {% endif %}
                 </td>
                 <td class="p-3">
-                  <div class="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2 py-1 rounded w-fit text-[10px]">
-                    {% if ev.direction == 'SYSTEM_TO_USB' %}
-                      SYS <span class="material-symbols-outlined text-[12px]">arrow_forward</span> USB
-                    {% elif ev.direction == 'USB_TO_SYSTEM' %}
-                      USB <span class="material-symbols-outlined text-[12px]">arrow_forward</span> SYS
-                    {% else %}
-                      USB <span class="material-symbols-outlined text-[12px] opacity-0">arrow_forward</span> <span class="opacity-50">---</span>
-                    {% endif %}
-                  </div>
+                  {% if ev.direction == 'SYSTEM_TO_USB' %}
+                    <span class="inline-flex items-center gap-1 bg-primary/10 text-primary border border-primary/20 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">SYS <span class="material-symbols-outlined text-[10px]">arrow_right_alt</span> USB</span>
+                  {% elif ev.direction == 'USB_TO_SYSTEM' %}
+                    <span class="inline-flex items-center gap-1 bg-secondary/10 text-secondary border border-secondary/20 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">USB <span class="material-symbols-outlined text-[10px]">arrow_right_alt</span> SYS</span>
+                  {% else %}
+                    <span class="inline-flex items-center gap-1 bg-surface-container-high text-on-surface-variant/80 border border-outline-variant/30 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">ON USB</span>
+                  {% endif %}
                 </td>
-                <td class="p-3 text-on-surface truncate max-w-full" title="{{ ev.file_name or '' }}">{{ ev.file_name or '—' }}</td>
-                <td class="p-3 text-on-surface-variant text-[11px]">{{ ev.file_size_bytes | fmt_bytes }}</td>
+                <td class="p-3 text-on-surface truncate max-w-full font-body-md" title="{{ ev.file_name or '' }}">{{ ev.file_name or '—' }}</td>
+                <td class="p-3 text-on-surface-variant text-[11px] font-body-sm">{{ ev.file_size_bytes | fmt_bytes }}</td>
                 <td class="p-3">
-                  <div class="flex flex-col gap-0.5 max-w-full overflow-hidden">
-                    <div class="truncate text-[10px] text-on-surface-variant" title="{{ ev.src_path or '—' }}">{{ ev.src_path or '—' }}</div>
-                    {% if ev.dst_path %}
-                      <div class="truncate text-[10px] text-primary font-bold" title="{{ ev.dst_path }}">{{ ev.dst_path }}</div>
-                    {% endif %}
-                  </div>
-                </td>
-                <td class="p-3">
-                  {% if ev.file_hash %}
-                    <div class="flex items-center gap-1">
-                      <span class="text-on-surface-variant text-[11px]">{{ ev.file_hash[:8] }}</span>
-                      <button type="button" onclick="copyText('{{ ev.file_hash }}')" class="text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 transition-opacity focus:outline-none">
-                        <span class="material-symbols-outlined text-[14px]">content_copy</span>
-                      </button>
+                  <div class="flex flex-col gap-1 max-w-full overflow-hidden">
+                    <div class="flex items-center gap-1.5 truncate">
+                      <span class="bg-surface-container-high text-on-surface-variant/80 rounded px-1 py-0.5 text-[9px] font-bold select-none font-sans">SRC</span>
+                      <span class="truncate text-[11px] text-on-surface-variant/80 font-data-mono" title="{{ ev.src_path or '—' }}">{{ ev.src_path or '—' }}</span>
                     </div>
-                  {% else %}
-                    <span class="text-on-surface-variant/40">—</span>
-                  {% endif %}
+                    {% if ev.dst_path %}
+                      <div class="flex items-center gap-1.5 truncate">
+                        <span class="bg-primary/20 text-primary rounded px-1 py-0.5 text-[9px] font-bold select-none font-sans">DST</span>
+                        <span class="truncate text-[11px] text-on-surface font-data-mono font-medium" title="{{ ev.dst_path }}">{{ ev.dst_path }}</span>
+                      </div>
+                    {% endif %}
+                  </div>
                 </td>
               </tr>
             {% endfor %}
           {% else %}
             <tr>
-              <td colspan="8" class="p-8 text-center text-on-surface-variant font-body-md">
+              <td colspan="7" class="p-8 text-center text-on-surface-variant font-body-md">
                 <div class="flex flex-col items-center justify-center gap-2">
                   <span class="material-symbols-outlined text-4xl text-outline-variant">find_in_page</span>
                   <span>No events match the selected filters. Change parameters and try again.</span>
@@ -217,13 +218,50 @@
     window.location.href = url.toString();
   }
 
-  function copyText(text) {
-    navigator.clipboard.writeText(text).then(() => {
-      // Temporary user notification / feedback on copy
-      alert("Hash copied to clipboard!");
-    }).catch(err => {
-      console.error("Failed to copy hash: ", err);
-    });
+  function showEventModal(row) {
+      const data = {
+          id: row.dataset.id,
+          time: row.dataset.time,
+          operation: row.dataset.operation,
+          direction: row.dataset.direction,
+          fileName: row.dataset.fileName,
+          size: row.dataset.fileSize,
+          srcPath: row.dataset.srcPath,
+          dstPath: row.dataset.dstPath,
+          username: row.dataset.username
+      };
+      showEventDetailsModal(data);
   }
+
+  (function() {
+      const evtSource = new EventSource('/api/events/stream');
+      
+      evtSource.onopen = function() {
+          console.log('[SSE] Connected to event stream for live updates');
+      };
+      
+      evtSource.onerror = function(e) {
+          console.error('[SSE] Connection error:', e);
+      };
+      
+      evtSource.onmessage = function(e) {
+          try {
+              const data = JSON.parse(e.data);
+              if (data.type === 'ping' || data.type === 'connected') return;
+              if (data.type === 'device_connected' || data.type === 'device_disconnected') return;
+              
+              // It's a file event. Show a banner to prompt reload.
+              let banner = document.getElementById('sse-refresh-banner');
+              if (!banner) {
+                  banner = document.createElement('div');
+                  banner.id = 'sse-refresh-banner';
+                  banner.className = 'fixed top-20 left-1/2 transform -translate-x-1/2 z-50 bg-primary text-on-primary px-4 py-2 rounded-lg shadow-lg cursor-pointer animate-pulse flex items-center gap-2 hover:bg-primary-fixed hover:text-on-primary-fixed transition-colors border border-primary-container/30';
+                  banner.innerHTML = '<span class="material-symbols-outlined text-[18px]">refresh</span><span class="font-medium text-sm">New file activity detected. Click to refresh.</span>';
+                  banner.onclick = function() { window.location.reload(); };
+                  document.body.appendChild(banner);
+              }
+          } catch (err) {}
+      };
+  })();
 </script>
 {% endblock %}

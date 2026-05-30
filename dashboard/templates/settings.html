@@ -82,7 +82,28 @@
         </div>
       </div>
     </section>
-    
+
+    <!-- Desktop Notifications Control Card -->
+    <section class="bg-surface border border-outline-variant rounded-lg overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-outline-variant bg-surface-container-low flex items-center gap-3">
+        <span class="material-symbols-outlined text-primary">notifications_active</span>
+        <h3 class="font-headline-sm text-headline-sm text-on-surface font-medium">Desktop Notifications</h3>
+      </div>
+      <div class="p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <div class="flex flex-col">
+            <span class="font-headline-sm text-headline-sm text-on-surface">Windows Toast Alerts</span>
+            <span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Show native Windows desktop balloon and banner notification popups for USB connection changes and active alerts.</span>
+          </div>
+          <!-- Sliding Toggle Switch -->
+          <label class="relative inline-flex items-center cursor-pointer select-none">
+            <input id="notifications-toggle" type="checkbox" {% if settings.WINDOWS_NOTIFICATIONS_ENABLED %}checked{% endif %} onchange="toggleNotifications(this)" class="sr-only peer">
+            <div class="w-11 h-6 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-surface-variant peer-checked:after:bg-primary after:border-outline after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container/30 border border-outline-variant"></div>
+          </label>
+        </div>
+      </div>
+    </section>
+
     <!-- Data Management & Danger Zone -->
     <section class="bg-surface border border-error/30 rounded-lg overflow-hidden flex flex-col">
       <div class="p-4 border-b border-error/30 bg-error/5 flex items-center gap-3">
@@ -200,6 +221,28 @@
       alert("Error saving tracking settings.");
       checkbox.checked = !enabled;
       updateTrackingStatusUI(!enabled);
+    }
+  }
+
+  async function toggleNotifications(checkbox) {
+    const enabled = checkbox.checked;
+    try {
+      const response = await fetch('/api/settings/notifications-toggle', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ notifications_enabled: enabled })
+      });
+      const result = await response.json();
+      if (!result.ok) {
+        alert("Failed to save notification settings.");
+        checkbox.checked = !enabled;
+      }
+    } catch (e) {
+      console.error(e);
+      alert("Error saving notification settings.");
+      checkbox.checked = !enabled;
     }
   }
 

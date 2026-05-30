@@ -60,6 +60,12 @@ def _safe_size(path: str) -> Optional[int]:
 
 class PenDriveEventHandler(FileSystemEventHandler):
 
+    def _normalize_path(self, path: str) -> str:
+        try:
+            return os.path.normcase(os.path.abspath(Path(path).resolve()))
+        except Exception:
+            return os.path.normcase(os.path.abspath(path))
+
     def __init__(
         self,
         session_id: str,
@@ -69,10 +75,10 @@ class PenDriveEventHandler(FileSystemEventHandler):
     ) -> None:
         super().__init__()
         self._session_id     = session_id
-        self._usb_root       = os.path.normcase(os.path.abspath(usb_root))
+        self._usb_root       = self._normalize_path(usb_root)
         self._callback       = db_write_callback
         self._system_folders = [
-            os.path.normcase(os.path.abspath(f))
+            self._normalize_path(f)
             for f in (system_folders or [])
         ]
         self._username = os.environ.get("USERNAME") or os.environ.get("USER") or ""
@@ -89,7 +95,7 @@ class PenDriveEventHandler(FileSystemEventHandler):
     def on_created(self, event: FileSystemEvent) -> None:
         if event.is_directory or self._is_too_deep_for_system(event.src_path):
             return
-        norm = os.path.normcase(event.src_path)
+        norm = self._normalize_path(event.src_path)
         with self._debounce_lock:
             self.recent_creates[norm] = time.time()
             self._maybe_cleanup()
@@ -98,15 +104,17 @@ class PenDriveEventHandler(FileSystemEventHandler):
     def on_deleted(self, event: FileSystemEvent) -> None:
         if event.is_directory or self._is_too_deep_for_system(event.src_path):
             return
-        norm = os.path.normcase(event.src_path)
+        norm = self._normalize_path(event.src_path)
         with self._debounce_lock:
             self.recent_creates.pop(norm, None)
         self._emit("DELETED", event.src_path)
 
     def on_modified(self, event: FileSystemEvent) -> None:
-        if event.is_directory or self._is_too_deep_for_system(event.src_path):
+        if event.is_directory:
             return
-        norm = os.path.normcase(event.src_path)
+        if self._is_too_deep_for_system(event.src_path):
+            return
+        norm = self._normalize_path(event.src_path)
         with self._debounce_lock:
             created_at = self.recent_creates.get(norm)
 
@@ -119,6 +127,22 @@ class PenDriveEventHandler(FileSystemEventHandler):
         if location == "SYSTEM":
             return
 
+        # Filter out spurious/fake modifications where the file has not genuinely been written to.
+        # Spurious events occur due to OS/Windows Explorer refreshes touching directories/metadata.
+        # We only permit MODIFIED events if:
+        # A) The file was recently created/moved (in self.recent_creates)
+        # B) Or its actual disk mtime (Last Write Time) is very close to current time (<= 10 seconds).
+        if created_at is None:
+            try:
+                mtime = os.path.getmtime(event.src_path)
+                if abs(time.time() - mtime) > 10.0:
+                    # modification time is old; discard spurious event
+                    return
+            except Exception:
+                # If file is locked, inaccessible, or removed, discard the event immediately.
+                # A genuine modification will fire a successful event once the write completes and the file is closed/unlocked.
+                return
+
         if self._is_debounced(event.src_path):
             return
 
@@ -127,7 +151,7 @@ class PenDriveEventHandler(FileSystemEventHandler):
     def on_moved(self, event: FileMovedEvent) -> None:
         if event.is_directory or self._is_too_deep_for_system(event.src_path):
             return
-        norm_dest = os.path.normcase(event.dest_path)
+        norm_dest = self._normalize_path(event.dest_path)
         with self._debounce_lock:
             self.recent_creates[norm_dest] = time.time()
             self._maybe_cleanup()
@@ -152,7 +176,7 @@ class PenDriveEventHandler(FileSystemEventHandler):
         """Limit system-folder watching to 2 levels deep."""
         if self._watch_location(path) == "USB":
             return False
-        norm_path = os.path.normcase(os.path.abspath(path))
+        norm_path = self._normalize_path(path)
         for sf in self._system_folders:
             if norm_path.startswith(sf):
                 try:
@@ -164,7 +188,7 @@ class PenDriveEventHandler(FileSystemEventHandler):
         return False
 
     def _is_debounced(self, path: str) -> bool:
-        key = os.path.normcase(path)
+        key = self._normalize_path(path)
         now = time.monotonic()
         with self._debounce_lock:
             last = self._debounce.get(key, 0.0)
@@ -174,7 +198,7 @@ class PenDriveEventHandler(FileSystemEventHandler):
             return False
 
     def _watch_location(self, path: str) -> str:
-        norm = os.path.normcase(os.path.abspath(path))
+        norm = self._normalize_path(path)
         return "USB" if norm.startswith(self._usb_root) else "SYSTEM"
 
     def _emit(
@@ -189,6 +213,7 @@ class PenDriveEventHandler(FileSystemEventHandler):
             fname.lower() in ("desktop.ini", "thumbs.db", ".ds_store")
             or fname.startswith("~$")
             or fname.startswith(".~")
+            or fname.lower().endswith((".tmp", ".temp", ".part", ".crdownload", ".journal", ".sqlite-journal", ".db-journal", ".db-wal", ".db-shm"))
         ):
             return
 
@@ -277,8 +302,66 @@ class FileWatcher:
             logger.warning("No valid system folders — system observer not started.")
 
         print(f"[FileWatcher] Started on {self.usb_path} | session={self.session_id}")
+        self._start_health_monitor()
+
+    def _start_health_monitor(self) -> None:
+        """
+        Checks every 10 seconds if both observers are alive.
+        If a watchdog observer dies (can happen on USB errors or 
+        unexpected disconnects), automatically restarts it.
+        Logs the restart so it can be investigated.
+        """
+        def monitor():
+            while not self._stop_monitor.is_set():
+                time.sleep(10)
+                
+                # Check USB observer
+                if (self._usb_observer is not None and 
+                    not self._usb_observer.is_alive() and
+                    os.path.isdir(self.usb_path)):
+                    logger.warning("USB observer died — restarting...")
+                    try:
+                        self._usb_observer = Observer()
+                        self._usb_observer.schedule(
+                            self._handler, 
+                            path=self.usb_path, 
+                            recursive=True
+                        )
+                        self._usb_observer.start()
+                        logger.info("USB observer restarted successfully.")
+                    except Exception as e:
+                        logger.error("USB observer restart failed: %s", e)
+                
+                # Check system observer
+                if (self._sys_observer is not None and 
+                    not self._sys_observer.is_alive()):
+                    logger.warning("System observer died — restarting...")
+                    try:
+                        self._sys_observer = Observer()
+                        watched_any = False
+                        for folder in self.system_folders:
+                            if os.path.isdir(folder):
+                                self._sys_observer.schedule(
+                                    self._handler,
+                                    path=folder,
+                                    recursive=True
+                                )
+                                watched_any = True
+                        if watched_any:
+                            self._sys_observer.start()
+                            logger.info("System observer restarted successfully.")
+                    except Exception as e:
+                        logger.error("System observer restart failed: %s", e)
+        
+        self._stop_monitor = threading.Event()
+        self._health_thread = threading.Thread(
+            target=monitor, daemon=True, name="ObserverHealthMonitor"
+        )
+        self._health_thread.start()
 
     def stop(self) -> None:
+        if hasattr(self, "_stop_monitor"):
+            self._stop_monitor.set()
         for obs, name in (
             (self._usb_observer, "USB"),
             (self._sys_observer, "System"),

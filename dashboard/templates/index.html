@@ -83,46 +83,62 @@
           <thead>
             <tr class="border-b border-outline-variant/50 bg-surface-container-lowest/20">
               <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-24">Time</th>
-              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-28">Operation</th>
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-28">Type</th>
               <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-32">Direction</th>
               <th class="p-3 font-label-caps text-label-caps text-on-surface-variant">File Name</th>
               <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-24 text-right">Size</th>
+              <th class="p-3 font-label-caps text-label-caps text-on-surface-variant w-20 text-center">Details</th>
             </tr>
           </thead>
-          <tbody id="events-tbody" class="font-data-mono text-data-mono divide-y divide-outline-variant/30">
+          <tbody id="activity-table-body" class="font-data-mono text-data-mono divide-y divide-outline-variant/30">
             {% if events %}
               {% for ev in events %}
                 <tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] {% if ev.operation == 'COPY' %}border-l-primary/70{% elif ev.operation == 'MOVE' %}border-l-tertiary-container/70{% elif ev.operation == 'DELETE' %}border-l-error/70{% else %}border-l-secondary/70{% endif %}">
-                  <td class="p-3 text-on-surface-variant group-hover:text-on-surface">{{ ev.event_time[11:19] }}</td>
+                  <td class="p-3 text-on-surface-variant group-hover:text-on-surface font-data-mono text-[11px]">{{ ev.event_time | fmt_indian_time }}</td>
                   <td class="p-3">
                     {% if ev.operation == 'COPY' %}
-                      <span class="bg-primary/10 text-primary border border-primary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">COPY</span>
+                      <span class="inline-flex items-center gap-1.5 bg-primary/10 text-primary border border-primary/20 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span>COPY</span>
                     {% elif ev.operation == 'MOVE' %}
-                      <span class="bg-tertiary-container/10 text-tertiary-container border border-tertiary-container/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">MOVE</span>
+                      <span class="inline-flex items-center gap-1.5 bg-tertiary-container/15 text-tertiary-container border border-tertiary-container/25 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full bg-tertiary-container"></span>MOVE</span>
                     {% elif ev.operation == 'DELETE' %}
-                      <span class="bg-error/10 text-error border border-error/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">DELETE</span>
+                      <span class="inline-flex items-center gap-1.5 bg-error/15 text-error border border-error/25 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full bg-error"></span>DELETE</span>
                     {% else %}
-                      <span class="bg-secondary/10 text-secondary border border-secondary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">{{ ev.operation }}</span>
+                      <span class="inline-flex items-center gap-1.5 bg-secondary/15 text-secondary border border-secondary/25 rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>{{ ev.operation }}</span>
                     {% endif %}
                   </td>
                   <td class="p-3">
-                    <div class="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2 py-1 rounded w-fit text-[10px]">
-                      {% if ev.direction == 'SYSTEM_TO_USB' %}
-                        SYS <span class="material-symbols-outlined text-[12px]">arrow_forward</span> USB
-                      {% elif ev.direction == 'USB_TO_SYSTEM' %}
-                        USB <span class="material-symbols-outlined text-[12px]">arrow_forward</span> SYS
-                      {% else %}
-                        USB <span class="material-symbols-outlined text-[12px] opacity-0">arrow_forward</span> <span class="opacity-50">---</span>
-                      {% endif %}
-                    </div>
+                    {% if ev.direction == 'SYSTEM_TO_USB' %}
+                      <span class="inline-flex items-center gap-1 bg-primary/10 text-primary border border-primary/20 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">SYS <span class="material-symbols-outlined text-[10px]">arrow_right_alt</span> USB</span>
+                    {% elif ev.direction == 'USB_TO_SYSTEM' %}
+                      <span class="inline-flex items-center gap-1 bg-secondary/10 text-secondary border border-secondary/20 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">USB <span class="material-symbols-outlined text-[10px]">arrow_right_alt</span> SYS</span>
+                    {% else %}
+                      <span class="inline-flex items-center gap-1 bg-surface-container-high text-on-surface-variant/80 border border-outline-variant/30 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">ON USB</span>
+                    {% endif %}
                   </td>
-                  <td class="p-3 text-on-surface truncate max-w-[240px]" title="{{ ev.file_name or '' }}">{{ ev.file_name or '—' }}</td>
-                  <td class="p-3 text-on-surface-variant text-right">{{ ev.file_size_bytes | fmt_bytes }}</td>
+                  <td class="p-3 text-on-surface truncate max-w-[240px] font-body-md" title="{{ ev.file_name or '' }}">{{ ev.file_name or '—' }}</td>
+                  <td class="p-3 text-on-surface-variant text-right font-body-sm">{{ ev.file_size_bytes | fmt_bytes }}</td>
+                  <td class="p-3 text-center">
+                    <button type="button" 
+                            onclick="showEventModal(this)"
+                            data-id="{{ ev.id }}"
+                            data-time="{{ ev.event_time }}"
+                            data-operation="{{ ev.operation }}"
+                            data-direction="{{ ev.direction }}"
+                            data-file-name="{{ ev.file_name or '' }}"
+                            data-file-size="{{ ev.file_size_bytes | fmt_bytes }}"
+                            data-src-path="{{ ev.src_path or '' }}"
+                            data-dst-path="{{ ev.dst_path or '' }}"
+                            data-username="{{ ev.username or '' }}"
+                            class="p-1 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-all active:scale-95 focus:outline-none"
+                            title="View event details">
+                      <span class="material-symbols-outlined text-[20px] align-middle">chevron_right</span>
+                    </button>
+                  </td>
                 </tr>
               {% endfor %}
             {% else %}
               <tr>
-                <td colspan="5" class="p-8 text-center text-on-surface-variant font-body-md">
+                <td colspan="6" class="p-8 text-center text-on-surface-variant font-body-md">
                   <div class="flex flex-col items-center justify-center gap-2">
                     <span class="material-symbols-outlined text-4xl text-outline-variant">usb_off</span>
                     <span>No file events recorded yet. Plug in a device to track activity.</span>
@@ -228,143 +244,235 @@
 
 {% block scripts %}
 <script>
-  // Function to dynamically poll and reload stats & table body
-  const opRowClass = {COPY:'border-l-primary/70', MOVE:'border-l-tertiary-container/70', DELETE:'border-l-error/70', CREATE:'border-l-secondary/70', RENAME:'border-l-primary-container/70', MODIFY:'border-l-secondary/70'};
-  const opBadge = op => {
-    if (op === 'COPY') return '<span class="bg-primary/10 text-primary border border-primary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">COPY</span>';
-    if (op === 'MOVE') return '<span class="bg-tertiary-container/10 text-tertiary-container border border-tertiary-container/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">MOVE</span>';
-    if (op === 'DELETE') return '<span class="bg-error/10 text-error border border-error/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">DELETE</span>';
-    return `<span class="bg-secondary/10 text-secondary border border-secondary/20 rounded px-2 py-0.5 text-[10px] font-bold tracking-wider">${op}</span>`;
-  };
-  const dirBadge = d => {
-    if (d === 'SYSTEM_TO_USB') return 'SYS <span class="material-symbols-outlined text-[12px]">arrow_forward</span> USB';
-    if (d === 'USB_TO_SYSTEM') return 'USB <span class="material-symbols-outlined text-[12px]">arrow_forward</span> SYS';
-    return 'USB <span class="material-symbols-outlined text-[12px] opacity-0">arrow_forward</span> <span class="opacity-50">---</span>';
-  };
-  const fmtBytes = n => {
-    if(!n) return '—';
-    if(n<1024) return n+' B';
-    if(n<1048576) return (n/1024).toFixed(1)+' KB';
-    if(n<1073741824) return (n/1048576).toFixed(1)+' MB';
-    return (n/1073741824).toFixed(2)+' GB';
-  };
-
-  async function pollDashboardData() {
-    try {
-      const [eventsRes, statsRes, activeRes] = await Promise.all([
-        fetch('/api/events/recent'),
-        fetch('/api/events/stats'),
-        fetch('/api/devices/active')
-      ]);
-
-      const events = await eventsRes.json();
-      const stats = await statsRes.json();
-      const device = await activeRes.json();
-
-      // Update basic counts on cards
-      document.getElementById('stat-total').textContent = stats.total_events;
-      document.getElementById('stat-copies').textContent = stats.total_copies;
-      document.getElementById('stat-moves').textContent = stats.total_moves;
-      
-      // Update quick metrics
-      document.getElementById('metric-transfers').textContent = stats.total_events;
-      document.getElementById('metric-devices').textContent = stats.total_devices_seen || 0;
-      document.getElementById('metric-last-activity').textContent = stats.last_activity ? stats.last_activity.slice(11, 19) : '—';
-
-      // Re-build Recent activity table rows
-      const tbody = document.getElementById('events-tbody');
-      if (!events || !events.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" class="p-8 text-center text-on-surface-variant font-body-md">
-              <div class="flex flex-col items-center justify-center gap-2">
-                <span class="material-symbols-outlined text-4xl text-outline-variant">usb_off</span>
-                <span>No file events recorded yet. Plug in a device to track activity.</span>
-              </div>
-            </td>
-          </tr>
-        `;
-      } else {
-        tbody.innerHTML = events.slice(0, 20).map(ev => {
-          const rowClass = opRowClass[ev.operation] || 'border-l-secondary/70';
-          const timeStr = ev.event_time ? ev.event_time.slice(11, 19) : '—';
-          return `
-            <tr class="hover:bg-surface-container-low transition-colors group relative border-l-[3px] ${rowClass}">
-              <td class="p-3 text-on-surface-variant group-hover:text-on-surface">${timeStr}</td>
-              <td class="p-3">${opBadge(ev.operation)}</td>
-              <td class="p-3">
-                <div class="flex items-center gap-1 text-on-surface-variant bg-surface-container px-2 py-1 rounded w-fit text-[10px]">
-                  ${dirBadge(ev.direction)}
-                </div>
-              </td>
-              <td class="p-3 text-on-surface truncate max-w-[240px]" title="${ev.file_name || ''}">${ev.file_name || '—'}</td>
-              <td class="p-3 text-on-surface-variant text-right">${fmtBytes(ev.file_size_bytes)}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-
-      // Re-build Active Device Widget
-      const deviceWidget = document.getElementById('device-widget');
-      if (device && device.session_id) {
-        // storage usage calculation
-        const usedPercent = device.used_percent || 45;
-        const usedStr = device.used_bytes ? fmtBytes(device.used_bytes) : '—';
-        const totalStr = fmtBytes(device.capacity_bytes);
-
-        deviceWidget.innerHTML = `
-          <h3 class="font-label-caps text-label-caps text-on-surface-variant">Active Monitored Device</h3>
-          <div class="flex items-center gap-4 mt-2">
-            <div class="bg-surface-container-high p-4 rounded-xl border border-outline-variant/50">
-              <span class="material-symbols-outlined text-[40px] text-primary">usb</span>
-            </div>
-            <div class="flex flex-col">
-              <div class="flex items-center gap-2">
-                <span class="font-headline-md text-headline-md text-on-surface font-semibold truncate max-w-[150px]">${device.volume_name || 'USB Drive'}</span>
-                <div class="relative flex h-2 w-2 ml-1">
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-2 w-2 bg-secondary pulse-active"></span>
-                </div>
-              </div>
-              <span class="font-data-mono text-data-mono text-on-surface-variant">Volume: ${device.drive_letter}\\</span>
-            </div>
-          </div>
-          <div class="mt-4 flex flex-col gap-2">
-            <div class="flex justify-between items-end">
-              <span class="font-body-sm text-body-sm text-on-surface">Capacity</span>
-              <span class="font-data-mono text-data-mono text-on-surface-variant">
-                <span class="text-on-surface">${usedStr}</span> / ${totalStr}
-              </span>
-            </div>
-            <div class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden">
-              <div class="h-full bg-gradient-to-r from-primary to-secondary rounded-full relative" style="width: ${usedPercent}%">
-                <div class="absolute top-0 left-0 w-full h-[1px] bg-white/20"></div>
-              </div>
-            </div>
-            <div class="flex justify-between mt-1">
-              <span class="font-label-caps text-label-caps text-outline text-[9px]">0 GB</span>
-              <span class="font-label-caps text-label-caps text-error text-[9px]">${usedPercent}% USED</span>
-            </div>
-          </div>
-        `;
-      } else {
-        deviceWidget.innerHTML = `
-          <h3 class="font-label-caps text-label-caps text-on-surface-variant">Active Monitored Device</h3>
-          <div class="flex flex-col items-center justify-center p-6 border border-dashed border-outline-variant/50 rounded-lg">
-            <span class="material-symbols-outlined text-[36px] text-outline-variant mb-2">plug_connect</span>
-            <span class="font-body-md text-on-surface-variant font-medium">No monitored drive</span>
-            <span class="font-body-sm text-on-surface-variant/70 text-center mt-1">Plug in an authorized USB drive to begin dynamic tracking.</span>
-          </div>
-        `;
-      }
-
-      document.getElementById('refresh-time').textContent = 'Refreshed ' + new Date().toLocaleTimeString();
-    } catch(e) {
-      console.warn("Dynamic dashboard poll failed", e);
+(function() {
+    const evtSource = new EventSource('/api/events/stream');
+    
+    evtSource.onopen = function() {
+        updateConnectionStatus(true);
+    };
+    
+    evtSource.onerror = function(e) {
+        console.error('[SSE] Connection error:', e);
+        updateConnectionStatus(false);
+    };
+    
+    evtSource.onmessage = function(e) {
+        try {
+            const data = JSON.parse(e.data);
+            if (data.type === 'ping' || data.type === 'connected') {
+                return;
+            }
+            
+            prependEventRow(data);
+            refreshStatCards();
+        } catch (err) {
+            console.error('[SSE] Error processing message:', err);
+        }
+    };
+    
+    function prependEventRow(event) {
+        const tbody = document.getElementById('activity-table-body');
+        if (!tbody) {
+            console.error('[SSE] activity-table-body not found in DOM');
+            return;
+        }
+        
+        // Remove empty row if visible
+        const emptyRow = tbody.querySelector('tr td[colspan]');
+        if (emptyRow) {
+            tbody.innerHTML = '';
+        }
+        
+        const tr = document.createElement('tr');
+        tr.style.animation = 'fadeInRow 0.4s ease';
+        
+        const opRowClass = {COPY:'border-l-primary/70', MOVE:'border-l-tertiary-container/70', DELETE:'border-l-error/70', CREATE:'border-l-secondary/70', RENAME:'border-l-primary-container/70', MODIFY:'border-l-secondary/70'};
+        const rowClass = opRowClass[event.operation] || 'border-l-secondary/70';
+        tr.className = `hover:bg-surface-container-low transition-colors group relative border-l-[3px] ${rowClass}`;
+        
+        tr.innerHTML = buildRowHTML(event);
+        tbody.insertBefore(tr, tbody.firstChild);
+        while (tbody.children.length > 20) {
+            tbody.removeChild(tbody.lastChild);
+        }
+        if (window.lucide) lucide.createIcons();
     }
-  }
+    
+    function getOperationBadgeHTML(operation) {
+        const op = (operation || '').toUpperCase();
+        let bg = 'bg-secondary/15';
+        let text = 'text-secondary';
+        let border = 'border-secondary/25';
+        let dot = 'bg-secondary';
+        
+        if (op === 'COPY') {
+            bg = 'bg-primary/10';
+            text = 'text-primary';
+            border = 'border-primary/20';
+            dot = 'bg-primary';
+        } else if (op === 'MOVE') {
+            bg = 'bg-tertiary-container/15';
+            text = 'text-tertiary-container';
+            border = 'border-tertiary-container/25';
+            dot = 'bg-tertiary-container';
+        } else if (op === 'DELETE') {
+            bg = 'bg-error/15';
+            text = 'text-error';
+            border = 'border-error/25';
+            dot = 'bg-error';
+        }
+        
+        return `<span class="inline-flex items-center gap-1.5 ${bg} ${text} border ${border} rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${op}</span>`;
+    }
 
-  // Poll every 10 seconds
-  setInterval(pollDashboardData, 10000);
+    function getDirectionBadgeHTML(direction) {
+        const dir = direction || '';
+        if (dir === 'SYSTEM_TO_USB') {
+            return `<span class="inline-flex items-center gap-1 bg-primary/10 text-primary border border-primary/20 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">SYS <span class="material-symbols-outlined text-[10px]">arrow_right_alt</span> USB</span>`;
+        } else if (dir === 'USB_TO_SYSTEM') {
+            return `<span class="inline-flex items-center gap-1 bg-secondary/10 text-secondary border border-secondary/20 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">USB <span class="material-symbols-outlined text-[10px]">arrow_right_alt</span> SYS</span>`;
+        } else {
+            return `<span class="inline-flex items-center gap-1 bg-surface-container-high text-on-surface-variant/80 border border-outline-variant/30 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">ON USB</span>`;
+        }
+    }
+
+    function showEventModal(btn) {
+        const data = {
+            id: btn.dataset.id,
+            time: btn.dataset.time,
+            operation: btn.dataset.operation,
+            direction: btn.dataset.direction,
+            fileName: btn.dataset.fileName,
+            size: btn.dataset.fileSize,
+            srcPath: btn.dataset.srcPath,
+            dstPath: btn.dataset.dstPath,
+            username: btn.dataset.username
+        };
+        showEventDetailsModal(data);
+    }
+    window.showEventModal = showEventModal;
+    
+    function buildRowHTML(event) {
+        const time = formatTime(event.event_time);
+        const name = truncate(event.file_name || '', 35);
+        const size = formatSize(event.file_size_bytes);
+        const opBadge = getOperationBadgeHTML(event.operation);
+        const dirBadge = getDirectionBadgeHTML(event.direction);
+        
+        return `
+            <td class="p-3 text-on-surface-variant group-hover:text-on-surface">${time}</td>
+            <td class="p-3">${opBadge}</td>
+            <td class="p-3">${dirBadge}</td>
+            <td class="p-3 text-on-surface truncate max-w-[240px] font-body-md" title="${event.file_name || ''}">${name}</td>
+            <td class="p-3 text-on-surface-variant text-right font-body-sm">${size}</td>
+            <td class="p-3 text-center">
+              <button type="button" 
+                      onclick="showEventModal(this)"
+                      data-id="${event.id || ''}"
+                      data-time="${event.event_time || ''}"
+                      data-operation="${event.operation || ''}"
+                      data-direction="${event.direction || ''}"
+                      data-file-name="${event.file_name || ''}"
+                      data-file-size="${size}"
+                      data-src-path="${event.src_path || ''}"
+                      data-dst-path="${event.dst_path || ''}"
+                      data-username="${event.username || ''}"
+                      class="p-1 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-primary transition-all active:scale-95 focus:outline-none"
+                      title="View event details">
+                <span class="material-symbols-outlined text-[20px] align-middle">chevron_right</span>
+              </button>
+            </td>
+        `;
+    }
+    
+    async function refreshStatCards() {
+        try {
+            const res = await fetch('/api/events/stats');
+            if (!res.ok) return;
+            const stats = await res.json();
+            const map = {
+                'stat-total': stats.total_events,
+                'stat-copies': stats.total_copies,
+                'stat-moves': stats.total_moves,
+                'stat-alerts': stats.active_alerts,
+                'metric-transfers': stats.total_events,
+                'metric-devices': stats.total_devices_seen || 0
+            };
+            for (const [id, val] of Object.entries(map)) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = val;
+            }
+            const lastActivityEl = document.getElementById('metric-last-activity');
+            if (lastActivityEl && stats.last_activity) {
+                lastActivityEl.textContent = formatTime(stats.last_activity);
+            }
+        } catch (err) {
+            console.error('[SSE] refreshStatCards failed:', err);
+        }
+    }
+    
+    function updateConnectionStatus(connected) {
+        const dot = document.getElementById('status-dot');
+        const ping = document.getElementById('status-dot-ping');
+        const text = document.getElementById('status-text');
+        if (!dot || !text) return;
+        
+        if (connected) {
+            dot.className = 'status-dot active';
+            if (ping) ping.style.display = 'inline-flex';
+            text.textContent = 'Monitoring Active';
+        } else {
+            dot.className = 'status-dot inactive';
+            if (ping) ping.style.display = 'none';
+            text.textContent = 'Reconnecting...';
+        }
+    }
+    
+    function formatTime(dt) {
+        if (!dt) return '';
+        try {
+            let timePart = '';
+            if (typeof dt === 'string') {
+                if (dt.includes('T')) {
+                    timePart = dt.split('T')[1];
+                } else if (dt.includes(' ')) {
+                    timePart = dt.split(' ')[1];
+                } else {
+                    timePart = dt;
+                }
+            } else {
+                const d = new Date(dt);
+                if (isNaN(d.getTime())) return '';
+                return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+            }
+            
+            let timeClean = timePart.split('.')[0].split('Z')[0];
+            const parts = timeClean.split(':');
+            if (parts.length < 2) return dt;
+            
+            const hours = parseInt(parts[0], 10);
+            const minutes = parts[1];
+            
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            const hours12 = hours % 12 || 12;
+            const hours12Str = hours12 < 10 ? '0' + hours12 : hours12;
+            
+            return `${hours12Str}:${minutes} ${ampm}`;
+        } catch {
+            return dt || '';
+        }
+    }
+    function formatSize(b) {
+        if (!b) return '—';
+        if (b < 1024) return b + ' B';
+        if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+        if (b < 1073741824) return (b/1048576).toFixed(1) + ' MB';
+        return (b/1073741824).toFixed(1) + ' GB';
+    }
+    function truncate(s, n) {
+        if (!s) return '—';
+        return s.length > n ? s.slice(0, n) + '...' : s;
+    }
+})();
 </script>
 {% endblock %}

@@ -937,6 +937,17 @@ class USBMonitor:
             except Exception as toast_exc:
                 logger.error("Failed to trigger connect toast: %s", toast_exc)
 
+        # Broadcast SSE event for live UI update
+        try:
+            from dashboard.server import sse_broadcast_from_thread
+            sse_broadcast_from_thread({
+                "type": "device_connected",
+                "session_id": session_id,
+                "drive_letter": drive_letter_bare
+            })
+        except Exception as e:
+            logger.debug("Failed to send SSE device_connected: %s", e)
+
         # ---- Phase 2: start FileWatcher ----------------------------------
         self._start_file_watcher(session_id, drive_letter)
 
@@ -1006,6 +1017,17 @@ class USBMonitor:
             except Exception as toast_exc:
                 logger.error("Failed to trigger disconnect toast: %s", toast_exc)
 
+        # Broadcast SSE event for live UI update
+        try:
+            from dashboard.server import sse_broadcast_from_thread
+            sse_broadcast_from_thread({
+                "type": "device_disconnected",
+                "session_id": session_id,
+                "drive_letter": drive_letter_bare
+            })
+        except Exception as e:
+            logger.debug("Failed to send SSE device_disconnected: %s", e)
+
         if self._on_disconnected:
             try:
                 self._on_disconnected(session_id)
@@ -1073,10 +1095,12 @@ class USBMonitor:
             system_folders = self._build_system_folders(usb_path)
             
             # Start correlator — pass alert_engine if available
+            from dashboard.server import sse_broadcast_from_thread
             correlator = EventCorrelator(
                 db_write_callback=write_file_event,
                 alert_engine=self._alert_engine,
                 system_folders=system_folders,
+                sse_callback=sse_broadcast_from_thread,
             )
             correlator.start()
             

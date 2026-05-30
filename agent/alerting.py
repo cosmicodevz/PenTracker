@@ -27,6 +27,9 @@ def _utcnow() -> str:
 
 def _toast(title: str, message: str) -> None:
     """Fire a Windows desktop notification; silently ignore failures."""
+    from config.settings import settings
+    if not getattr(settings, "WINDOWS_NOTIFICATIONS_ENABLED", True):
+        return
     try:
         from plyer import notification  # type: ignore
         notification.notify(

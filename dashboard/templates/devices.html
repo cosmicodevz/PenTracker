@@ -181,5 +181,27 @@
       }
     }
   }
+
+  (function() {
+      const evtSource = new EventSource('/api/events/stream');
+      
+      evtSource.onopen = function() {
+          console.log('[SSE] Connected to event stream for live device updates');
+      };
+      
+      evtSource.onerror = function(e) {
+          console.error('[SSE] Connection error:', e);
+      };
+      
+      evtSource.onmessage = function(e) {
+          try {
+              const data = JSON.parse(e.data);
+              if (data.type === 'device_connected' || data.type === 'device_disconnected') {
+                  // Reload the page to reflect the new device status
+                  window.location.reload();
+              }
+          } catch (err) {}
+      };
+  })();
 </script>
 {% endblock %}

@@ -264,6 +264,22 @@ def save_notifications_config(payload: NotificationsConfigPayload):
     return JSONResponse({"ok": True})
 
 
+# ══ POST /api/settings/notifications-toggle ══════════════════════════════════
+
+class NotificationsTogglePayload(BaseModel):
+    notifications_enabled: bool
+
+
+@router.post("/api/settings/notifications-toggle")
+def save_notifications_toggle(payload: NotificationsTogglePayload):
+    from config.settings import settings
+    
+    settings.WINDOWS_NOTIFICATIONS_ENABLED = payload.notifications_enabled
+    _save_env_var("WINDOWS_NOTIFICATIONS_ENABLED", str(payload.notifications_enabled).lower())
+    
+    return JSONResponse({"ok": True})
+
+
 # ══ POST /api/settings/tracking ═══════════════════════════════════════════════
 
 class TrackingConfigPayload(BaseModel):
@@ -322,6 +338,51 @@ def clear_all_data():
     return JSONResponse({"ok": True, "message": "All connected device history, sessions, and file event records have been completely wiped."})
 
 
+# ══ GET /api/events/stream ════════════════════════════════════════════════════
+@router.get("/api/events/stream")
+async def event_stream(request: Request):
+    from dashboard.server import _sse_clients
+    import asyncio
+    
+    client_queue = asyncio.Queue(maxsize=200)
+    _sse_clients.append(client_queue)
+    print(f"[SSE] Client connected. Total: {len(_sse_clients)}")
+    
+    async def generate():
+        try:
+            # Send connected confirmation immediately
+            yield "data: {\"type\": \"connected\"}\n\n"
+            
+            while True:
+                if await request.is_disconnected():
+                    print("[SSE] Client disconnected.")
+                    break
+                try:
+                    message = await asyncio.wait_for(
+                        client_queue.get(), 
+                        timeout=20.0
+                    )
+                    yield f"data: {message}\n\n"
+                except asyncio.TimeoutError:
+                    # Keepalive ping
+                    yield "data: {\"type\": \"ping\"}\n\n"
+        finally:
+            if client_queue in _sse_clients:
+                _sse_clients.remove(client_queue)
+            print(f"[SSE] Client removed. Remaining: {len(_sse_clients)}")
+    
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+            "Content-Type": "text/event-stream",
+        }
+    )
+
+
 # ══ GET /api/events/recent ════════════════════════════════════════════════════
 @router.get("/api/events/recent")
 def api_recent():
@@ -365,3 +426,37 @@ def api_delete_event(event_id: int):
     if success:
         return JSONResponse({"ok": True, "message": "Event deleted successfully."})
     return JSONResponse({"ok": False, "message": "Event not found or could not be deleted."}, status_code=404)
+
+
+# ══ POST /api/utils/open-folder ══════════════════════════════════════════════
+class OpenFolderPayload(BaseModel):
+    path: str
+
+
+@router.post("/api/utils/open-folder")
+def open_folder(payload: OpenFolderPayload):
+    import subprocess
+    from pathlib import Path
+    
+    path_str = payload.path.strip()
+    if not path_str:
+        return JSONResponse({"ok": False, "message": "Path is empty."}, status_code=400)
+    
+    path = Path(path_str)
+    try:
+        if path.exists():
+            if path.is_file():
+                subprocess.Popen(f'explorer.exe /select,"{path}"')
+            else:
+                subprocess.Popen(f'explorer.exe "{path}"')
+            return JSONResponse({"ok": True})
+        else:
+            parent = path.parent
+            if parent.exists():
+                subprocess.Popen(f'explorer.exe "{parent}"')
+                return JSONResponse({"ok": True, "message": f"File does not exist. Opened parent directory."})
+            else:
+                return JSONResponse({"ok": False, "message": "Drive or folder not available. Make sure the USB is plugged in."}, status_code=404)
+    except Exception as e:
+        return JSONResponse({"ok": False, "message": f"Failed to open folder: {e}"}, status_code=500)
+

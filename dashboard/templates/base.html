@@ -184,11 +184,11 @@
     <div class="mt-auto px-4 pt-4 border-t border-outline-variant/50">
       <div class="bg-surface-container rounded-lg p-3 flex items-center gap-3 border border-outline-variant/30">
         <div class="relative flex h-3 w-3">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-3 w-3 bg-secondary pulse-active"></span>
+          <span id="status-dot-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+          <span id="status-dot" class="status-dot active"></span>
         </div>
         <div class="flex flex-col">
-          <span class="font-body-sm text-body-sm text-on-surface font-medium">Monitoring Active</span>
+          <span id="status-text" class="font-body-sm text-body-sm text-on-surface font-medium">Monitoring Active</span>
           <span class="font-label-caps text-label-caps text-on-surface-variant">System Status</span>
         </div>
       </div>
@@ -210,12 +210,12 @@
         
         <!-- Active Device Chip Widget -->
         {% if active_device %}
-          <div class="hidden lg:flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant">
+          <div id="device-chip" class="hidden lg:flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant">
             <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
             <span class="font-mono-sm text-mono-sm text-on-surface-variant">{{ active_device.volume_name }} - {{ active_device.drive_letter }}\</span>
           </div>
         {% else %}
-          <div class="hidden lg:flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant opacity-60">
+          <div id="device-chip" class="hidden lg:flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant opacity-60">
             <span class="w-2 h-2 rounded-full bg-outline"></span>
             <span class="font-mono-sm text-mono-sm text-on-surface-variant">No Device Connected</span>
           </div>
@@ -253,6 +253,92 @@
     {% block content %}{% endblock %}
   </div>
 
+  <!-- Event Details Modal -->
+  <div id="event-details-modal" class="fixed inset-0 z-[100] hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <!-- Backdrop -->
+    <div class="fixed inset-0 bg-background/80 backdrop-blur-sm transition-opacity" onclick="closeEventModal()"></div>
+
+    <div class="flex min-h-screen items-center justify-center p-4 text-center sm:p-0">
+      <!-- Modal Container -->
+      <div class="relative transform overflow-hidden rounded-xl bg-surface border border-outline-variant text-left shadow-2xl transition-all sm:my-8 sm:w-full sm:max-w-lg flex flex-col max-h-[90vh]">
+        <!-- Header -->
+        <div class="p-5 border-b border-outline-variant/50 bg-surface-container-lowest/30 flex justify-between items-start">
+          <div class="flex flex-col gap-1.5 pr-8">
+            <span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Event Details</span>
+            <h3 id="modal-file-name" class="font-headline-sm text-headline-sm font-semibold text-on-surface truncate max-w-[380px]">file_name.pdf</h3>
+          </div>
+          <button onclick="closeEventModal()" class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container rounded-full p-1 transition-colors focus:outline-none">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <!-- Content -->
+        <div class="p-6 flex flex-col gap-6 overflow-y-auto">
+          <!-- Badges Row -->
+          <div class="flex flex-wrap items-center gap-3">
+            <div id="modal-badge-type"></div>
+            <div id="modal-badge-dir"></div>
+          </div>
+
+          <!-- Meta Details Grid -->
+          <div class="grid grid-cols-2 gap-4 bg-surface-container-low/50 p-4 rounded-lg border border-outline-variant/30">
+            <div class="flex flex-col gap-0.5">
+              <span class="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">Timestamp</span>
+              <span id="modal-detail-time" class="text-body-md text-on-surface font-medium font-data-mono">12:34:56</span>
+            </div>
+            <div class="flex flex-col gap-0.5">
+              <span class="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">File Size</span>
+              <span id="modal-detail-size" class="text-body-md text-on-surface font-medium font-data-mono">1.2 MB</span>
+            </div>
+            <div class="flex flex-col gap-0.5 col-span-2">
+              <span class="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">System User</span>
+              <span id="modal-detail-user" class="text-body-md text-on-surface font-medium">Administrator</span>
+            </div>
+          </div>
+
+          <!-- Source / Destination Paths -->
+          <div class="flex flex-col gap-4">
+            <!-- Source Path -->
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between items-center">
+                <span class="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">Source Location (SRC)</span>
+                <button id="btn-open-src" onclick="openPathInExplorer('src')" class="text-xs text-primary hover:text-primary-fixed transition-colors font-semibold flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[16px]">folder_open</span> Open in Explorer
+                </button>
+              </div>
+              <div class="bg-surface-container px-3 py-2.5 rounded-lg border border-outline-variant/30 font-data-mono text-[11px] text-on-surface select-all break-all" id="modal-path-src">
+                C:\source\path\file.txt
+              </div>
+            </div>
+
+            <!-- Destination Path -->
+            <div id="modal-dst-container" class="flex flex-col gap-1.5">
+              <div class="flex justify-between items-center">
+                <span class="text-[10px] font-semibold text-on-surface-variant uppercase tracking-wider">Destination Location (DST)</span>
+                <button id="btn-open-dst" onclick="openPathInExplorer('dst')" class="text-xs text-primary hover:text-primary-fixed transition-colors font-semibold flex items-center gap-1">
+                  <span class="material-symbols-outlined text-[16px]">folder_open</span> Open in Explorer
+                </button>
+              </div>
+              <div class="bg-surface-container px-3 py-2.5 rounded-lg border border-outline-variant/30 font-data-mono text-[11px] text-on-surface select-all break-all" id="modal-path-dst">
+                D:\destination\path\file.txt
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="p-4 border-t border-outline-variant/50 bg-surface-container-lowest/30 flex justify-end gap-3">
+          <div id="modal-toast" class="hidden text-xs font-medium my-auto mr-auto px-3 py-1 rounded">
+            USB not plugged in
+          </div>
+          <button onclick="closeEventModal()" class="px-5 py-2 bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-semibold rounded-lg text-body-md transition-colors focus:outline-none">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Global scripts -->
   <script src="{{ url_for('static', path='/theme-toggle.js') }}"></script>
   <script>
@@ -275,6 +361,169 @@
         });
       }
     });
+
+    // Reusable Event Details Modal controller
+    let currentModalSrcPath = '';
+    let currentModalDstPath = '';
+
+    function formatIndianDateTime(dtStr) {
+        if (!dtStr) return '—';
+        try {
+            let datePart = '';
+            let timePart = '';
+            if (dtStr.includes('T')) {
+                const parts = dtStr.split('T');
+                datePart = parts[0];
+                timePart = parts[1];
+            } else if (dtStr.includes(' ')) {
+                const parts = dtStr.split(' ');
+                datePart = parts[0];
+                timePart = parts[1];
+            } else {
+                const d = new Date(dtStr);
+                if (isNaN(d.getTime())) return dtStr;
+                return d.toLocaleString('en-IN', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+            }
+            
+            const dateSub = datePart.split('-');
+            if (dateSub.length !== 3) return dtStr;
+            const year = dateSub[0];
+            const month = dateSub[1];
+            const day = dateSub[2];
+            
+            let timeClean = timePart.split('.')[0].split('Z')[0];
+            const timeSub = timeClean.split(':');
+            if (timeSub.length < 2) return dtStr;
+            
+            const hours = parseInt(timeSub[0], 10);
+            const minutes = timeSub[1];
+            
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            const hours12 = hours % 12 || 12;
+            const hours12Str = hours12 < 10 ? '0' + hours12 : hours12;
+            
+            return `${day}/${month}/${year}, ${hours12Str}:${minutes} ${ampm}`;
+        } catch (e) {
+            console.error('Error formatting Indian date:', e);
+            return dtStr;
+        }
+    }
+
+    function showEventDetailsModal(data) {
+        document.getElementById('modal-file-name').textContent = data.fileName || '—';
+        document.getElementById('modal-detail-time').textContent = formatIndianDateTime(data.time);
+        document.getElementById('modal-detail-size').textContent = data.size || '—';
+        document.getElementById('modal-detail-user').textContent = data.username || '—';
+        
+        // Type Badge
+        const typeBadgeContainer = document.getElementById('modal-badge-type');
+        const op = (data.operation || '').toUpperCase();
+        let bg = 'bg-secondary/15', text = 'text-secondary', border = 'border-secondary/25', dot = 'bg-secondary';
+        if (op === 'COPY') {
+            bg = 'bg-primary/10'; text = 'text-primary'; border = 'border-primary/20'; dot = 'bg-primary';
+        } else if (op === 'MOVE') {
+            bg = 'bg-tertiary-container/15'; text = 'text-tertiary-container'; border = 'border-tertiary-container/25'; dot = 'bg-tertiary-container';
+        } else if (op === 'DELETE') {
+            bg = 'bg-error/15'; text = 'text-error'; border = 'border-error/25'; dot = 'bg-error';
+        }
+        typeBadgeContainer.innerHTML = `<span class="inline-flex items-center gap-1.5 ${bg} ${text} border ${border} rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wide uppercase"><span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${op}</span>`;
+
+        // Direction Badge
+        const dirBadgeContainer = document.getElementById('modal-badge-dir');
+        const dir = data.direction || '';
+        if (dir === 'SYSTEM_TO_USB') {
+            dirBadgeContainer.innerHTML = `<span class="inline-flex items-center gap-1 bg-primary/10 text-primary border border-primary/20 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">SYS <span class="material-symbols-outlined text-[10px]">arrow_right_alt</span> USB</span>`;
+        } else if (dir === 'USB_TO_SYSTEM') {
+            dirBadgeContainer.innerHTML = `<span class="inline-flex items-center gap-1 bg-secondary/10 text-secondary border border-secondary/20 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">USB <span class="material-symbols-outlined text-[10px]">arrow_right_alt</span> SYS</span>`;
+        } else {
+            dirBadgeContainer.innerHTML = `<span class="inline-flex items-center gap-1 bg-surface-container-high text-on-surface-variant/80 border border-outline-variant/30 rounded-full px-2.5 py-0.5 text-[10px] font-semibold">ON USB</span>`;
+        }
+
+        // Paths
+        currentModalSrcPath = data.srcPath || '';
+        currentModalDstPath = data.dstPath || '';
+
+        document.getElementById('modal-path-src').textContent = currentModalSrcPath || '—';
+        const btnSrc = document.getElementById('btn-open-src');
+        if (currentModalSrcPath) {
+            btnSrc.style.display = 'inline-flex';
+        } else {
+            btnSrc.style.display = 'none';
+        }
+
+        const dstContainer = document.getElementById('modal-dst-container');
+        const btnDst = document.getElementById('btn-open-dst');
+        if (currentModalDstPath) {
+            dstContainer.style.display = 'flex';
+            document.getElementById('modal-path-dst').textContent = currentModalDstPath;
+            btnDst.style.display = 'inline-flex';
+        } else {
+            dstContainer.style.display = 'none';
+            btnDst.style.display = 'none';
+        }
+
+        // Hide toast feedback
+        const toast = document.getElementById('modal-toast');
+        toast.classList.add('hidden');
+
+        // Show modal
+        const modal = document.getElementById('event-details-modal');
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden'; // Lock body scroll
+    }
+
+    function closeEventModal() {
+        const modal = document.getElementById('event-details-modal');
+        modal.classList.add('hidden');
+        document.body.style.overflow = ''; // Unlock body scroll
+    }
+
+    async function openPathInExplorer(type) {
+        const path = type === 'src' ? currentModalSrcPath : currentModalDstPath;
+        if (!path) return;
+
+        const toast = document.getElementById('modal-toast');
+        toast.classList.add('hidden');
+
+        try {
+            const response = await fetch('/api/utils/open-folder', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ path: path })
+            });
+            
+            const resData = await response.json();
+            if (!response.ok) {
+                toast.textContent = resData.message || 'Drive or folder not available.';
+                toast.className = 'text-xs text-error font-medium my-auto mr-auto px-3 py-1 bg-error/10 border border-error/20 rounded';
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 5000);
+            } else if (resData.message) {
+                toast.textContent = resData.message;
+                toast.className = 'text-xs text-primary font-medium my-auto mr-auto px-3 py-1 bg-primary/10 border border-primary/20 rounded';
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 5000);
+            } else {
+                toast.textContent = 'Folder opened in explorer successfully.';
+                toast.className = 'text-xs text-secondary font-medium my-auto mr-auto px-3 py-1 bg-secondary/10 border border-secondary/20 rounded';
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 5000);
+            }
+        } catch (err) {
+            console.error('[Explorer] Failed to open path:', err);
+            toast.textContent = 'Server communications failure.';
+            toast.className = 'text-xs text-error font-medium my-auto mr-auto px-3 py-1 bg-error/10 border border-error/20 rounded';
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 5000);
+        }
+    }
   </script>
   {% block scripts %}{% endblock %}
 </body>

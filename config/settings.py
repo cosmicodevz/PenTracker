@@ -141,6 +141,12 @@ class Settings(BaseSettings):
     """Whether USB device insertion and file tracking are enabled globally."""
 
     # ------------------------------------------------------------------
+    # Windows Desktop Notifications
+    # ------------------------------------------------------------------
+    WINDOWS_NOTIFICATIONS_ENABLED: bool = True
+    """Whether native Windows balloon/banner alerts are enabled globally."""
+
+    # ------------------------------------------------------------------
 
     # Logging
     # ------------------------------------------------------------------

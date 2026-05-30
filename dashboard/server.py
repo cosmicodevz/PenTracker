@@ -24,7 +24,68 @@ import os
 
 STATIC_DIR    = os.path.join(RESOURCE_PATH, "dashboard", "static")
 
-app = FastAPI(title="PenDrive Tracker", docs_url=None, redoc_url=None)
+import asyncio
+import json
+import queue
+from typing import List
+from contextlib import asynccontextmanager
+
+# Thread-safe queue — the DB writer thread puts events here
+# This works from ANY thread with no asyncio complications
+_sse_event_queue = queue.SimpleQueue()
+
+# List of asyncio queues, one per connected browser tab
+_sse_clients: List[asyncio.Queue] = []
+
+def sse_broadcast_from_thread(event_dict: dict):
+    """
+    Called from DB writer thread (non-async context).
+    Simply puts event on the thread-safe queue.
+    No asyncio, no event loop — cannot fail silently.
+    """
+    try:
+        message = json.dumps(event_dict, default=str)
+        _sse_event_queue.put_nowait(message)
+    except Exception as e:
+        print(f"[SSE] broadcast_from_thread error: {e}")
+
+async def _sse_dispatcher():
+    """
+    Runs as an asyncio background task inside FastAPI's event loop.
+    Polls the thread-safe queue and pushes messages to all 
+    connected SSE clients.
+    This runs INSIDE the asyncio event loop — no threading issues.
+    """
+    print("[SSE] Dispatcher started.")
+    while True:
+        # Non-blocking check of the thread-safe queue
+        try:
+            message = _sse_event_queue.get_nowait()
+            # Push to all connected clients
+            dead = []
+            for client_queue in _sse_clients:
+                try:
+                    client_queue.put_nowait(message)
+                except asyncio.QueueFull:
+                    dead.append(client_queue)
+            for d in dead:
+                if d in _sse_clients:
+                    _sse_clients.remove(d)
+        except queue.Empty:
+            pass
+        
+        # Yield control back to event loop briefly
+        await asyncio.sleep(0.05)  # 50ms — 20 checks per second
+
+@asynccontextmanager
+async def lifespan(app):
+    # Start SSE dispatcher as background asyncio task
+    task = asyncio.create_task(_sse_dispatcher())
+    print("[SSE] Dispatcher task created.")
+    yield
+    task.cancel()
+
+app = FastAPI(title="PenDrive Tracker", docs_url=None, redoc_url=None, lifespan=lifespan)
 
 # Mount static files
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")

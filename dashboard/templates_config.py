@@ -56,6 +56,36 @@ def _format_time(t: str | None) -> str:
     return t
 
 
+def _format_indian_time(t: str | None) -> str:
+    """Format ISO timestamp to HH:MM AM/PM."""
+    if not t: return "—"
+    try:
+        if "T" in t:
+            time_part = t.split("T")[1]
+        elif " " in t:
+            time_part = t.split(" ")[1]
+        else:
+            time_part = t
+            
+        time_clean = time_part.split(".")[0].split("Z")[0]
+        parts = time_clean.split(":")
+        if len(parts) < 2:
+            return t
+        
+        hours = int(parts[0])
+        minutes = parts[1]
+        
+        ampm = "PM" if hours >= 12 else "AM"
+        hours12 = hours % 12
+        if hours12 == 0:
+            hours12 = 12
+            
+        hours_str = f"{hours12:02d}"
+        return f"{hours_str}:{minutes} {ampm}"
+    except Exception:
+        return t
+
+
 def _format_date(t: str | None) -> str:
     if not t: return "—"
     if "T" in t:
@@ -63,9 +93,10 @@ def _format_date(t: str | None) -> str:
     return t
 
 
-templates.env.filters["fmt_bytes"]    = _fmt_bytes
-templates.env.filters["op_badge"]     = _op_badge
-templates.env.filters["dir_badge"]    = _dir_badge
-templates.env.filters["op_row_class"] = _op_row_class
-templates.env.filters["format_time"]  = _format_time
-templates.env.filters["format_date"]  = _format_date
+templates.env.filters["fmt_bytes"]       = _fmt_bytes
+templates.env.filters["op_badge"]        = _op_badge
+templates.env.filters["dir_badge"]       = _dir_badge
+templates.env.filters["op_row_class"]    = _op_row_class
+templates.env.filters["format_time"]     = _format_time
+templates.env.filters["fmt_indian_time"] = _format_indian_time
+templates.env.filters["format_date"]     = _format_date

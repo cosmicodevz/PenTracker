@@ -133,6 +133,8 @@ class TrayApp:
 
     def show_toast(self, title: str, message: str) -> None:
         """Display a Windows native desktop toast notification."""
+        if not getattr(settings, "WINDOWS_NOTIFICATIONS_ENABLED", True):
+            return
         try:
             from plyer import notification
             notification.notify(
