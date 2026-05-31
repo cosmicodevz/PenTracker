@@ -96,10 +96,20 @@
             <span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Show native Windows desktop balloon and banner notification popups for USB connection changes and active alerts.</span>
           </div>
           <!-- Sliding Toggle Switch -->
-          <label class="relative inline-flex items-center cursor-pointer select-none">
-            <input id="notifications-toggle" type="checkbox" {% if settings.WINDOWS_NOTIFICATIONS_ENABLED %}checked{% endif %} onchange="toggleNotifications(this)" class="sr-only peer">
-            <div class="w-11 h-6 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-surface-variant peer-checked:after:bg-primary after:border-outline after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container/30 border border-outline-variant"></div>
-          </label>
+          <div class="flex items-center gap-3">
+            <span id="notifications-saved-indicator" class="text-xs text-secondary font-medium bg-secondary/10 border border-secondary/20 rounded px-2 py-0.5 opacity-0 scale-95 transition-all duration-300 pointer-events-none">✓ Saved</span>
+            <label class="relative inline-flex items-center cursor-pointer select-none">
+              <input id="notifications-toggle" type="checkbox" {% if settings.WINDOWS_NOTIFICATIONS_ENABLED %}checked{% endif %} onchange="toggleNotifications(this)" class="sr-only peer">
+              <div class="w-11 h-6 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-surface-variant peer-checked:after:bg-primary after:border-outline after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-container/30 border border-outline-variant"></div>
+            </label>
+          </div>
+        </div>
+        <div id="notifications-status-box" class="flex items-center gap-2 p-3 rounded-lg border text-sm font-medium mt-2 transition-colors">
+          <span class="relative flex h-2.5 w-2.5" id="notifications-dot-container">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" id="notifications-ping"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5" id="notifications-dot"></span>
+          </span>
+          <span id="notifications-status-text">Checking status...</span>
         </div>
       </div>
     </section>
@@ -118,7 +128,7 @@
             <span class="font-headline-sm text-headline-sm text-on-surface">Purge Archived Event Logs</span>
             <span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Safely wipe database event records older than 30 days.</span>
           </div>
-          <button onclick="purgeOldData()" class="px-4 py-2 border border-outline hover:bg-surface-container-high rounded text-on-surface font-body-sm text-body-sm font-semibold transition-colors active:scale-95 focus:outline-none">
+          <button onclick="openPurgeModal()" class="px-4 py-2 border border-outline hover:bg-surface-container-high rounded text-on-surface font-body-sm text-body-sm font-semibold transition-colors active:scale-95 focus:outline-none">
             Purge >30 Days
           </button>
         </div>
@@ -129,7 +139,7 @@
             <span class="font-headline-sm text-headline-sm text-error font-semibold">Wipe Database History</span>
             <span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Irreversibly delete ALL connected devices, session catalog history, and file event records.</span>
           </div>
-          <button onclick="wipeAllDatabaseData()" class="px-4 py-2 bg-error hover:bg-red-700 text-on-primary rounded font-body-sm text-body-sm font-semibold transition-colors active:scale-95 focus:outline-none">
+          <button onclick="openWipeModal()" class="px-4 py-2 bg-error hover:bg-red-700 text-on-primary rounded font-body-sm text-body-sm font-semibold transition-colors active:scale-95 focus:outline-none">
             Wipe DB Records
           </button>
         </div>
@@ -137,6 +147,92 @@
       </div>
     </section>
     
+  </div>
+
+  <!-- Destructive Action Modal (Purge Logs) -->
+  <div id="purge-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300">
+    <div id="purge-modal-container" class="bg-surface border border-outline-variant shadow-2xl rounded-2xl w-full max-w-[440px] flex flex-col p-6 gap-4 scale-95 transition-all duration-300">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center gap-3 text-primary">
+        <span class="material-symbols-outlined text-3xl">delete_sweep</span>
+        <h4 class="font-headline-sm text-headline-sm font-semibold">Purge Archived Logs?</h4>
+      </div>
+      
+      <!-- Modal Content -->
+      <div class="flex flex-col gap-2">
+        <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          You are about to delete all database file event records older than 30 days. This action cannot be undone.
+        </p>
+        
+        <div class="mt-2 p-3 bg-surface-container rounded-xl flex flex-col gap-2 border border-outline-variant/30">
+          <label for="purge-confirm-input" class="font-label-caps text-label-caps text-on-surface-variant">Confirm Verification Phrase</label>
+          <p class="font-body-sm text-body-sm text-on-surface-variant">To proceed, please type <span class="font-mono text-xs font-semibold text-on-surface bg-surface-container-high px-1.5 py-0.5 rounded border border-outline-variant select-all">PURGE</span> below:</p>
+          <input id="purge-confirm-input" 
+                 type="text" 
+                 autocomplete="off"
+                 placeholder="Type the confirmation phrase..."
+                 class="w-full mt-1 bg-surface border border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary/20 rounded-lg px-3 py-2 text-on-surface font-body-md text-body-md placeholder:text-on-surface-variant/40 outline-none transition-colors">
+        </div>
+      </div>
+      
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-end gap-3 mt-2">
+        <button onclick="closePurgeModal()" class="px-4 py-2 border border-outline hover:bg-surface-container-high rounded-lg text-on-surface font-body-sm text-body-sm font-semibold transition-colors active:scale-95 focus:outline-none">
+          Cancel
+        </button>
+        <button id="purge-confirm-btn" 
+                onclick="submitPurgeLogs()" 
+                disabled
+                class="px-4 py-2 bg-primary hover:bg-primary/90 text-on-primary rounded-lg font-body-sm text-body-sm font-semibold transition-all duration-200 opacity-40 cursor-not-allowed pointer-events-none active:scale-95 focus:outline-none">
+          Purge Logs
+        </button>
+      </div>
+      
+    </div>
+  </div>
+
+  <!-- Destructive Action Modal (Wipe DB) -->
+  <div id="wipe-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300">
+    <div id="wipe-modal-container" class="bg-surface border border-error/20 shadow-2xl rounded-2xl w-full max-w-[440px] flex flex-col p-6 gap-4 scale-95 transition-all duration-300">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center gap-3 text-error">
+        <span class="material-symbols-outlined text-3xl">warning</span>
+        <h4 class="font-headline-sm text-headline-sm font-semibold">Wipe Database History?</h4>
+      </div>
+      
+      <!-- Modal Content -->
+      <div class="flex flex-col gap-2">
+        <p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+          This operation is <span class="font-semibold text-error">100% irreversible</span>. All connected devices, session histories, and file event records will be permanently deleted.
+        </p>
+        
+        <div class="mt-2 p-3 bg-error/5 border border-error/15 rounded-xl flex flex-col gap-2 border border-outline-variant/30">
+          <label for="wipe-confirm-input" class="font-label-caps text-label-caps text-error/80">Confirm Verification Phrase</label>
+          <p class="font-body-sm text-body-sm text-on-surface-variant">To proceed, please type <span class="font-mono text-xs font-semibold text-on-surface bg-surface-container-high px-1.5 py-0.5 rounded border border-outline-variant select-all">WIPE DATABASE</span> below:</p>
+          <input id="wipe-confirm-input" 
+                 type="text" 
+                 autocomplete="off"
+                 placeholder="Type the confirmation phrase..."
+                 class="w-full mt-1 bg-surface border border-outline-variant focus:border-error focus:ring-1 focus:ring-error/20 rounded-lg px-3 py-2 text-on-surface font-body-md text-body-md placeholder:text-on-surface-variant/40 outline-none transition-colors">
+        </div>
+      </div>
+      
+      <!-- Modal Footer -->
+      <div class="flex items-center justify-end gap-3 mt-2">
+        <button onclick="closeWipeModal()" class="px-4 py-2 border border-outline hover:bg-surface-container-high rounded-lg text-on-surface font-body-sm text-body-sm font-semibold transition-colors active:scale-95 focus:outline-none">
+          Cancel
+        </button>
+        <button id="wipe-confirm-btn" 
+                onclick="submitWipeDatabase()" 
+                disabled
+                class="px-4 py-2 bg-error hover:bg-red-700 text-on-primary rounded-lg font-body-sm text-body-sm font-semibold transition-all duration-200 opacity-40 cursor-not-allowed pointer-events-none active:scale-95 focus:outline-none">
+          Wipe Database
+        </button>
+      </div>
+      
+    </div>
   </div>
 </main>
 {% endblock %}
@@ -185,17 +281,56 @@
     const dot = document.getElementById("tracking-dot");
     const ping = document.getElementById("tracking-ping");
 
+    // Get sidebar elements
+    const sidebarDot = document.getElementById("status-dot");
+    const sidebarPing = document.getElementById("status-dot-ping");
+    const sidebarText = document.getElementById("status-text");
+
+    // Get header device-chip elements
+    const deviceChip = document.getElementById("device-chip");
+    const deviceDot = document.getElementById("device-chip-dot");
+    const deviceText = document.getElementById("device-chip-text");
+
     if (enabled) {
       box.className = "flex items-center gap-2 p-3 rounded-lg border border-secondary/30 bg-secondary/5 text-secondary text-sm font-medium mt-2 transition-colors";
       text.innerText = "Monitoring Active: System is actively logging USB storage events and file changes.";
       dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-secondary";
       ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75";
       ping.style.display = "inline-flex";
+
+      if (sidebarDot) sidebarDot.className = "status-dot active";
+      if (sidebarPing) sidebarPing.style.display = "inline-flex";
+      if (sidebarText) sidebarText.innerText = "Monitoring Active";
+
+      if (deviceChip && deviceDot && deviceText) {
+        deviceChip.setAttribute("data-tracking-enabled", "true");
+        const activeDeviceName = deviceChip.getAttribute("data-active-device-name");
+        if (activeDeviceName) {
+          deviceChip.classList.remove("opacity-60");
+          deviceDot.className = "w-2 h-2 rounded-full bg-[#10B981]";
+          deviceText.innerText = activeDeviceName;
+        } else {
+          deviceChip.classList.add("opacity-60");
+          deviceDot.className = "w-2 h-2 rounded-full bg-outline";
+          deviceText.innerText = "No Device Connected";
+        }
+      }
     } else {
       box.className = "flex items-center gap-2 p-3 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant text-sm font-medium mt-2 transition-colors";
       text.innerText = "Monitoring Suspended: USB plug-ins and file transfers are ignored.";
       dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-outline";
       ping.style.display = "none";
+
+      if (sidebarDot) sidebarDot.className = "status-dot inactive";
+      if (sidebarPing) sidebarPing.style.display = "none";
+      if (sidebarText) sidebarText.innerText = "Monitoring Suspended";
+
+      if (deviceChip && deviceDot && deviceText) {
+        deviceChip.setAttribute("data-tracking-enabled", "false");
+        deviceChip.classList.add("opacity-60");
+        deviceDot.className = "w-2 h-2 rounded-full bg-error";
+        deviceText.innerText = "Monitoring Off";
+      }
     }
   }
 
@@ -224,8 +359,44 @@
     }
   }
 
+  function updateNotificationsStatusUI(enabled) {
+    const box = document.getElementById("notifications-status-box");
+    const text = document.getElementById("notifications-status-text");
+    const dot = document.getElementById("notifications-dot");
+    const ping = document.getElementById("notifications-ping");
+
+    if (enabled) {
+      box.className = "flex items-center gap-2 p-3 rounded-lg border border-secondary/30 bg-secondary/5 text-secondary text-sm font-medium mt-2 transition-colors";
+      text.innerText = "Notifications Enabled: Native Windows desktop notifications will be triggered for USB plug-ins and alerts.";
+      dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-secondary";
+      ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75";
+      ping.style.display = "inline-flex";
+    } else {
+      box.className = "flex items-center gap-2 p-3 rounded-lg border border-outline-variant bg-surface-container-low text-on-surface-variant text-sm font-medium mt-2 transition-colors";
+      text.innerText = "Notifications Suspended: Desktop balloon and banner popups are disabled.";
+      dot.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-outline";
+      ping.style.display = "none";
+    }
+  }
+
+  function showNotificationsSavedIndicator(isError = false) {
+    const indicator = document.getElementById("notifications-saved-indicator");
+    if (isError) {
+      indicator.innerText = "✗ Failed";
+      indicator.className = "text-xs text-error font-medium bg-error/10 border border-error/20 rounded px-2 py-0.5 opacity-100 scale-100 transition-all duration-300 pointer-events-none";
+    } else {
+      indicator.innerText = "✓ Saved";
+      indicator.className = "text-xs text-secondary font-medium bg-secondary/10 border border-secondary/20 rounded px-2 py-0.5 opacity-100 scale-100 transition-all duration-300 pointer-events-none";
+    }
+    
+    setTimeout(() => {
+      indicator.className = "text-xs text-secondary font-medium bg-secondary/10 border border-secondary/20 rounded px-2 py-0.5 opacity-0 scale-95 transition-all duration-300 pointer-events-none";
+    }, 2000);
+  }
+
   async function toggleNotifications(checkbox) {
     const enabled = checkbox.checked;
+    updateNotificationsStatusUI(enabled);
     try {
       const response = await fetch('/api/settings/notifications-toggle', {
         method: 'POST',
@@ -238,56 +409,160 @@
       if (!result.ok) {
         alert("Failed to save notification settings.");
         checkbox.checked = !enabled;
+        updateNotificationsStatusUI(!enabled);
+        showNotificationsSavedIndicator(true);
+      } else {
+        showNotificationsSavedIndicator(false);
       }
     } catch (e) {
       console.error(e);
       alert("Error saving notification settings.");
       checkbox.checked = !enabled;
+      updateNotificationsStatusUI(!enabled);
+      showNotificationsSavedIndicator(true);
     }
   }
 
-  async function purgeOldData() {
-    if (confirm("Are you sure you want to delete database file events older than 30 days? This action cannot be undone!")) {
-      try {
-        const response = await fetch('/api/data/clear-old', {
-          method: 'POST'
-        });
-        const result = await response.json();
-        if (result.ok) {
-          alert(result.message);
-        } else {
-          alert("Purge failed.");
-        }
-      } catch (e) {
-        console.error(e);
+  // Wipe Database Modal Handlers
+  function openWipeModal() {
+    const modal = document.getElementById("wipe-modal");
+    const container = document.getElementById("wipe-modal-container");
+    const input = document.getElementById("wipe-confirm-input");
+    const btn = document.getElementById("wipe-confirm-btn");
+    
+    input.value = "";
+    btn.disabled = true;
+    btn.classList.add("opacity-40", "cursor-not-allowed", "pointer-events-none");
+    
+    modal.classList.remove("opacity-0", "pointer-events-none");
+    setTimeout(() => {
+      container.classList.remove("scale-95");
+      input.focus();
+    }, 50);
+  }
+
+  function closeWipeModal() {
+    const modal = document.getElementById("wipe-modal");
+    const container = document.getElementById("wipe-modal-container");
+    container.classList.add("scale-95");
+    modal.classList.add("opacity-0", "pointer-events-none");
+  }
+
+  // Purge Logs Modal Handlers
+  function openPurgeModal() {
+    const modal = document.getElementById("purge-modal");
+    const container = document.getElementById("purge-modal-container");
+    const input = document.getElementById("purge-confirm-input");
+    const btn = document.getElementById("purge-confirm-btn");
+    
+    input.value = "";
+    btn.disabled = true;
+    btn.classList.add("opacity-40", "cursor-not-allowed", "pointer-events-none");
+    
+    modal.classList.remove("opacity-0", "pointer-events-none");
+    setTimeout(() => {
+      container.classList.remove("scale-95");
+      input.focus();
+    }, 50);
+  }
+
+  function closePurgeModal() {
+    const modal = document.getElementById("purge-modal");
+    const container = document.getElementById("purge-modal-container");
+    container.classList.add("scale-95");
+    modal.classList.add("opacity-0", "pointer-events-none");
+  }
+
+  async function submitPurgeLogs() {
+    closePurgeModal();
+    try {
+      const response = await fetch('/api/data/clear-old', {
+        method: 'POST'
+      });
+      const result = await response.json();
+      if (result.ok) {
+        alert(result.message);
+      } else {
+        alert("Purge failed.");
       }
+    } catch (e) {
+      console.error(e);
+      alert("Network error. Purge failed.");
     }
   }
 
-  async function wipeAllDatabaseData() {
-    if (confirm("WARNING!!! Are you absolutely certain you want to wipe ALL connected devices, session history, and file event records? Your database will be completely reset to a factory baseline. This is 100% irreversible!")) {
-      try {
-        const response = await fetch('/api/data/clear-all', {
-          method: 'POST'
-        });
-        const result = await response.json();
-        if (result.ok) {
-          alert(result.message);
-          window.location.href = '/';
-        } else {
-          alert("Wipe database records failed.");
-        }
-      } catch (e) {
-        console.error(e);
+  async function submitWipeDatabase() {
+    closeWipeModal();
+    try {
+      const response = await fetch('/api/data/clear-all', {
+        method: 'POST'
+      });
+      const result = await response.json();
+      if (result.ok) {
+        alert(result.message);
+        window.location.href = '/';
+      } else {
+        alert("Wipe database records failed.");
       }
+    } catch (e) {
+      console.error(e);
+      alert("Network error. Wipe failed.");
     }
   }
 
   // Run on page load
   document.addEventListener("DOMContentLoaded", () => {
     initAppearanceUI();
+    
     const isEnabled = document.getElementById("tracking-toggle").checked;
     updateTrackingStatusUI(isEnabled);
+
+    const isNotificationsEnabled = document.getElementById("notifications-toggle").checked;
+    updateNotificationsStatusUI(isNotificationsEnabled);
+
+    // Wipe input match verification listener
+    const wipeInput = document.getElementById("wipe-confirm-input");
+    const wipeBtn = document.getElementById("wipe-confirm-btn");
+    if (wipeInput && wipeBtn) {
+      wipeInput.addEventListener("input", (e) => {
+        if (e.target.value.trim() === "WIPE DATABASE") {
+          wipeBtn.disabled = false;
+          wipeBtn.classList.remove("opacity-40", "cursor-not-allowed", "pointer-events-none");
+        } else {
+          wipeBtn.disabled = true;
+          wipeBtn.classList.add("opacity-40", "cursor-not-allowed", "pointer-events-none");
+        }
+      });
+    }
+
+    // Purge input match verification listener
+    const purgeInput = document.getElementById("purge-confirm-input");
+    const purgeBtn = document.getElementById("purge-confirm-btn");
+    if (purgeInput && purgeBtn) {
+      purgeInput.addEventListener("input", (e) => {
+        if (e.target.value.trim() === "PURGE") {
+          purgeBtn.disabled = false;
+          purgeBtn.classList.remove("opacity-40", "cursor-not-allowed", "pointer-events-none");
+        } else {
+          purgeBtn.disabled = true;
+          purgeBtn.classList.add("opacity-40", "cursor-not-allowed", "pointer-events-none");
+        }
+      });
+    }
+
+    // Close modals on clicking overlay backdrop
+    const wipeModal = document.getElementById("wipe-modal");
+    if (wipeModal) {
+      wipeModal.addEventListener("click", (e) => {
+        if (e.target === wipeModal) closeWipeModal();
+      });
+    }
+    const purgeModal = document.getElementById("purge-modal");
+    if (purgeModal) {
+      purgeModal.addEventListener("click", (e) => {
+        if (e.target === purgeModal) closePurgeModal();
+      });
+    }
   });
 </script>
 {% endblock %}

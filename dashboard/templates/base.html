@@ -174,7 +174,7 @@
       </a>
 
       <!-- Settings -->
-      <a class="{% if active_page == 'settings' %}bg-secondary-container text-on-secondary-container{% else %}text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high{% endif %} rounded-lg mx-2 flex items-center gap-3 px-3 py-2 transition-colors duration-100 group mt-auto cursor-pointer" href="/settings">
+      <a class="{% if active_page == 'settings' %}bg-secondary-container text-on-secondary-container{% else %}text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high{% endif %} rounded-lg mx-2 flex items-center gap-3 px-3 py-2 transition-colors duration-100 group mt-auto mb-2 cursor-pointer" href="/settings">
         <span class="material-symbols-outlined {% if active_page == 'settings' %}icon-fill{% endif %} group-hover:scale-110 transition-transform">settings</span>
         <span class="font-body-md text-body-md {% if active_page == 'settings' %}font-medium{% endif %}">Settings</span>
       </a>
@@ -184,11 +184,11 @@
     <div class="mt-auto px-4 pt-4 border-t border-outline-variant/50">
       <div class="bg-surface-container rounded-lg p-3 flex items-center gap-3 border border-outline-variant/30">
         <div class="relative flex h-3 w-3">
-          <span id="status-dot-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-          <span id="status-dot" class="status-dot active"></span>
+          <span id="status-dot-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75" {% if not tracking_enabled %}style="display: none;"{% endif %}></span>
+          <span id="status-dot" class="status-dot {% if tracking_enabled %}active{% else %}inactive{% endif %}"></span>
         </div>
         <div class="flex flex-col">
-          <span id="status-text" class="font-body-sm text-body-sm text-on-surface font-medium">Monitoring Active</span>
+          <span id="status-text" class="font-body-sm text-body-sm text-on-surface font-medium">{% if tracking_enabled %}Monitoring Active{% else %}Monitoring Suspended{% endif %}</span>
           <span class="font-label-caps text-label-caps text-on-surface-variant">System Status</span>
         </div>
       </div>
@@ -209,17 +209,23 @@
         <h2 class="font-headline-md text-headline-md text-on-surface font-bold">{{ page_title }}</h2>
         
         <!-- Active Device Chip Widget -->
-        {% if active_device %}
-          <div id="device-chip" class="hidden lg:flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant">
-            <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
-            <span class="font-mono-sm text-mono-sm text-on-surface-variant">{{ active_device.volume_name }} - {{ active_device.drive_letter }}\</span>
-          </div>
-        {% else %}
-          <div id="device-chip" class="hidden lg:flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant opacity-60">
-            <span class="w-2 h-2 rounded-full bg-outline"></span>
-            <span class="font-mono-sm text-mono-sm text-on-surface-variant">No Device Connected</span>
-          </div>
-        {% endif %}
+        <div id="device-chip" 
+             data-tracking-enabled="{% if tracking_enabled %}true{% else %}false{% endif %}"
+             data-active-device-name="{% if active_device %}{{ active_device.volume_name }} - {{ active_device.drive_letter }}\{% endif %}"
+             class="hidden lg:flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-full border border-outline-variant {% if not tracking_enabled or not active_device %}opacity-60{% endif %}">
+          <span id="device-chip-dot" class="w-2 h-2 rounded-full {% if not tracking_enabled %}bg-error{% elif active_device %}bg-[#10B981]{% else %}bg-outline{% endif %}"></span>
+          <span id="device-chip-text" class="font-mono-sm text-mono-sm text-on-surface-variant">
+            {% if not tracking_enabled %}
+              Monitoring Off
+            {% else %}
+              {% if active_device %}
+                {{ active_device.volume_name }} - {{ active_device.drive_letter }}\
+              {% else %}
+                No Device Connected
+              {% endif %}
+            {% endif %}
+          </span>
+        </div>
       </div>
       
       <div class="flex items-center gap-4">

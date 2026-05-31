@@ -418,9 +418,18 @@
         if (!dot || !text) return;
         
         if (connected) {
-            dot.className = 'status-dot active';
-            if (ping) ping.style.display = 'inline-flex';
-            text.textContent = 'Monitoring Active';
+            const deviceChip = document.getElementById('device-chip');
+            const isTrackingEnabled = deviceChip ? (deviceChip.getAttribute('data-tracking-enabled') === 'true') : true;
+
+            if (isTrackingEnabled) {
+                dot.className = 'status-dot active';
+                if (ping) ping.style.display = 'inline-flex';
+                text.textContent = 'Monitoring Active';
+            } else {
+                dot.className = 'status-dot inactive';
+                if (ping) ping.style.display = 'none';
+                text.textContent = 'Monitoring Suspended';
+            }
         } else {
             dot.className = 'status-dot inactive';
             if (ping) ping.style.display = 'none';

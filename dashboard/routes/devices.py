@@ -22,6 +22,7 @@ router = APIRouter()
 def _get_common_ctx(request: Request, page_title: str, active_page: str) -> dict:
     """Consolidated template context processor with live disk space analysis."""
     from db.database import get_active_device, list_alerts
+    from config.settings import settings
     
     active_device = get_active_device()
     if active_device and active_device.get("drive_letter"):
@@ -43,6 +44,7 @@ def _get_common_ctx(request: Request, page_title: str, active_page: str) -> dict
         "active_page": active_page,
         "active_device": active_device,
         "unread_alerts": unread_alerts,
+        "tracking_enabled": settings.TRACKING_ENABLED,
     }
 
 

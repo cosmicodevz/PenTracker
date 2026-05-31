@@ -53,6 +53,7 @@ def _save_env_var(key: str, value: str):
 def _get_common_ctx(request: Request, page_title: str, active_page: str) -> dict:
     """Consolidated template context processor with live disk space analysis."""
     from db.database import get_active_device, list_alerts
+    from config.settings import settings
     
     active_device = get_active_device()
     if active_device and active_device.get("drive_letter"):
@@ -74,6 +75,7 @@ def _get_common_ctx(request: Request, page_title: str, active_page: str) -> dict
         "active_page": active_page,
         "active_device": active_device,
         "unread_alerts": unread_alerts,
+        "tracking_enabled": settings.TRACKING_ENABLED,
     }
 
 
@@ -164,6 +166,7 @@ def settings_page(request: Request):
             "SMTP_USER": settings.SMTP_USER,
             "SMTP_PASSWORD": settings.SMTP_PASSWORD,
             "TRACKING_ENABLED": settings.TRACKING_ENABLED,
+            "WINDOWS_NOTIFICATIONS_ENABLED": settings.WINDOWS_NOTIFICATIONS_ENABLED,
         },
     })
     return _tpl(request, "settings.html", ctx)
@@ -299,8 +302,17 @@ def save_tracking_config(payload: TrackingConfigPayload):
             USBMonitor._instance.disable_all_tracking()
         else:
             import threading
+            
+            def sync_wrapper():
+                import pythoncom
+                pythoncom.CoInitialize()
+                try:
+                    USBMonitor._instance._sync_and_recover_on_startup()
+                finally:
+                    pythoncom.CoUninitialize()
+                    
             threading.Thread(
-                target=USBMonitor._instance._sync_and_recover_on_startup,
+                target=sync_wrapper,
                 daemon=True,
                 name="USBMonitorDynamicSync"
             ).start()
